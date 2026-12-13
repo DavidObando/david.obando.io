@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import SocialLinks from '@/components/SocialLinks.astro';
 import { SITE } from '@/site.config';
 ---
 
@@ -31,6 +32,11 @@ import { SITE } from '@/site.config';
           working notes captured while building software.
         </li>
       </ul>
+
+      <h2>Elsewhere</h2>
+      <div class="about-socials">
+        <SocialLinks variant="pills" />
+      </div>
 
       <h2>Colophon</h2>
       <p>
