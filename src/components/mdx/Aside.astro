@@ -63,6 +63,12 @@ const { label = 'Technical detour' } = Astro.props;
     color: var(--ink-secondary);
   }
 
+  @media (max-width: 640px) {
+    .detour-body {
+      padding-left: 1rem;
+    }
+  }
+
   .detour-body :global(p + p) {
     margin-top: 0.75rem;
   }

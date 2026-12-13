@@ -53,18 +53,20 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
         <p class="article-summary">{summary}</p>
 
         <div class="article-meta mono">
-          <time datetime={publishedAt.toISOString()}>{formatDate(publishedAt)}</time>
-          <span aria-hidden="true">·</span>
-          <span>{readingMinutes} min read</span>
-          {updatedAt && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>Updated {formatDate(updatedAt, 'short')}</span>
-            </>
-          )}
+          <span class="meta-primary">
+            <time datetime={publishedAt.toISOString()}>{formatDate(publishedAt)}</time>
+            <span aria-hidden="true">·</span>
+            <span>{readingMinutes} min read</span>
+            {updatedAt && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>Updated {formatDate(updatedAt, 'short')}</span>
+              </>
+            )}
+          </span>
           {originallyPublishedUrl && (
             <>
-              <span aria-hidden="true">·</span>
+              <span class="meta-origin-sep" aria-hidden="true">·</span>
               <a
                 href={originallyPublishedUrl}
                 target="_blank"
@@ -90,8 +92,11 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
 
     {showToc && (
       <nav class="toc-inline" aria-label="Table of contents">
-        <details>
-          <summary class="toc-toggle mono">In this piece ({tocHeadings.length})</summary>
+        <details class="toc-details">
+          <summary class="toc-toggle mono">
+            <span class="toc-chevron" aria-hidden="true">▸</span>
+            <span>In this piece ({tocHeadings.length})</span>
+          </summary>
           <ol class="toc-list">
             {tocHeadings.map((heading) => (
               <li class:list={[`toc-depth-${heading.depth}`]}>
@@ -125,7 +130,7 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
                 <span class="post-nav-title">{prevPost.data.title}</span>
               </a>
             ) : (
-              <div />
+              <div class="post-nav-spacer" aria-hidden="true" />
             )}
             {nextPost && (
               <a href={`/posts/${nextPost.id}`} class="post-nav-card post-nav-card--next">
@@ -142,13 +147,15 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
 
 <style>
   .article-header {
-    padding-top: clamp(2.5rem, 6vw, 4.5rem);
-    padding-bottom: 2.25rem;
+    padding-top: clamp(2rem, 6vw, 4.5rem);
+    padding-bottom: clamp(1.75rem, 4vw, 2.25rem);
   }
 
   .article-header-inner,
   .article-footer-inner {
-    width: min(var(--measure), 100% - var(--gutter) * 2);
+    width: 100%;
+    max-width: calc(var(--measure) + var(--gutter) * 2);
+    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
     margin-inline: auto;
   }
 
@@ -161,14 +168,15 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
   }
 
   .article-title {
-    font-size: clamp(2rem, 4.5vw, 2.85rem);
+    font-size: clamp(1.75rem, 5.5vw, 2.85rem);
     line-height: 1.13;
     letter-spacing: -0.02em;
+    overflow-wrap: break-word;
   }
 
   .article-summary {
     margin-top: 1rem;
-    font-size: 1.125rem;
+    font-size: clamp(1rem, 2.5vw, 1.125rem);
     line-height: 1.6;
     color: var(--ink-secondary);
   }
@@ -177,12 +185,19 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.45rem 0.55rem;
     margin-top: 1.4rem;
     padding-top: 1.1rem;
     border-top: 1px solid var(--border);
     font-size: 0.8rem;
     color: var(--ink-muted);
+  }
+
+  .meta-primary {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.55rem;
   }
 
   .origin-link {
@@ -196,12 +211,15 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
   }
 
   .article-cover {
-    width: min(var(--wide-width), 100% - var(--gutter) * 2);
-    margin: 2rem auto 0;
+    width: min(
+      var(--wide-width),
+      100% - max(var(--gutter), env(safe-area-inset-left)) - max(var(--gutter), env(safe-area-inset-right))
+    );
+    margin: clamp(1.5rem, 4vw, 2rem) auto 0;
   }
 
   .article-cover-frame {
-    padding: 0.65rem;
+    padding: clamp(0.35rem, 1.5vw, 0.65rem);
     border-radius: var(--radius-lg);
     border: 1px solid var(--border);
     background: var(--surface);
@@ -222,7 +240,10 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
   }
 
   .toc-inline {
-    width: min(var(--measure), 100% - var(--gutter) * 2);
+    width: min(
+      var(--measure),
+      100% - max(var(--gutter), env(safe-area-inset-left)) - max(var(--gutter), env(safe-area-inset-right))
+    );
     margin: 0 auto 2rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
@@ -230,11 +251,30 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
   }
 
   .toc-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
     padding: 0.7rem 1rem;
     font-size: 0.8rem;
     color: var(--ink-secondary);
     cursor: pointer;
+    list-style: none;
     user-select: none;
+  }
+
+  .toc-toggle::-webkit-details-marker {
+    display: none;
+  }
+
+  .toc-chevron {
+    display: inline-block;
+    color: var(--accent);
+    transition: transform 160ms ease;
+  }
+
+  .toc-details[open] .toc-chevron {
+    transform: rotate(90deg);
   }
 
   .toc-list {
@@ -254,6 +294,8 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
   }
 
   .toc-list a {
+    display: inline-block;
+    padding-block: 0.2rem;
     color: var(--ink-secondary);
     text-decoration: none;
   }
@@ -263,7 +305,7 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
   }
 
   .article-footer {
-    margin-top: 4rem;
+    margin-top: clamp(3rem, 6vw, 4rem);
   }
 
   .article-tags {
@@ -279,12 +321,6 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
     margin-top: 2rem;
-  }
-
-  @media (max-width: 600px) {
-    .post-nav {
-      grid-template-columns: 1fr;
-    }
   }
 
   .post-nav-card {
@@ -317,5 +353,27 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
     font-family: var(--font-serif);
     font-size: 1.05rem;
     color: var(--ink);
+  }
+
+  @media (max-width: 640px) {
+    .meta-origin-sep {
+      display: none;
+    }
+
+    .origin-link {
+      flex-basis: 100%;
+    }
+
+    .post-nav {
+      grid-template-columns: 1fr;
+    }
+
+    .post-nav-spacer {
+      display: none;
+    }
+
+    .post-nav-card--next {
+      text-align: left;
+    }
   }
 </style>

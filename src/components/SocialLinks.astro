@@ -119,4 +119,16 @@ const { variant = 'pills' } = Astro.props;
   .socials--inline .social-link:hover {
     color: var(--accent);
   }
+
+  @media (max-width: 640px), (pointer: coarse) {
+    .socials--pills .social-link {
+      min-height: 2.5rem;
+      padding: 0.45rem 0.85rem;
+    }
+
+    .socials--icons .social-link {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
 </style>

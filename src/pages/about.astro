@@ -57,7 +57,9 @@ import { SITE } from '@/site.config';
   }
 
   .about-inner {
-    width: min(var(--measure), 100% - var(--gutter) * 2);
+    width: 100%;
+    max-width: calc(var(--measure) + var(--gutter) * 2);
+    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
     margin-inline: auto;
   }
 

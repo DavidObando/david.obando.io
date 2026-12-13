@@ -21,6 +21,8 @@
     const next = current === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
     localStorage.setItem('theme', next);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', next === 'dark' ? '#121519' : '#faf9f6');
   });
 </script>
 
@@ -29,6 +31,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     width: 2rem;
     height: 2rem;
     padding: 0;
@@ -38,6 +41,13 @@
     color: var(--ink-secondary);
     cursor: pointer;
     transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+
+  @media (max-width: 640px), (pointer: coarse) {
+    .theme-toggle {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
   }
 
   .theme-toggle:hover {
