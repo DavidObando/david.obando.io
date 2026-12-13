@@ -1,0 +1,96 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getPublishedPosts, getTagCounts } from '@/lib/posts';
+
+const posts = await getPublishedPosts();
+const tags = getTagCounts(posts);
+---
+
+<BaseLayout title="Tags" description="Browse writing by topic.">
+  <section class="container page-head">
+    <h1 class="page-title">Tags</h1>
+    <p class="page-lead">Topics across deep dives, engineering stories, and field notes.</p>
+  </section>
+
+  <section class="container tag-grid-wrap">
+    {tags.length > 0 ? (
+      <ul class="tag-grid">
+        {tags.map(({ tag, count }) => (
+          <li>
+            <a href={`/tags/${tag}`} class="tag-card">
+              <span class="tag-name mono">#{tag}</span>
+              <span class="tag-count mono">{count}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="empty">No tags yet.</p>
+    )}
+  </section>
+</BaseLayout>
+
+<style>
+  .page-head {
+    padding-top: clamp(2.5rem, 6vw, 4rem);
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 4vw, 2.75rem);
+  }
+
+  .page-lead {
+    margin-top: 0.7rem;
+    color: var(--ink-secondary);
+  }
+
+  .tag-grid-wrap {
+    padding-top: 2.25rem;
+  }
+
+  .tag-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .tag-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    text-decoration: none;
+    color: var(--ink);
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+
+  .tag-card:hover {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .tag-name {
+    font-size: 0.88rem;
+  }
+
+  .tag-count {
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    padding: 0.1rem 0.42rem;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+  }
+
+  .empty {
+    color: var(--ink-muted);
+  }
+</style>

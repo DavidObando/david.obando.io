@@ -1,0 +1,67 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/site.config';
+---
+
+<BaseLayout title="About" description={`About ${SITE.author} and this site.`}>
+  <article class="about">
+    <header class="about-header">
+      <div class="about-inner">
+        <p class="about-eyebrow mono">About</p>
+        <h1 class="about-title">{SITE.author}</h1>
+      </div>
+    </header>
+
+    <div class="prose">
+      <p>
+        Welcome to <strong>david.obando.io</strong> — a personal space for
+        thoughts, engineering storytelling, and technical deep dives into the
+        software systems and tools I explore and build.
+      </p>
+
+      <h2>What you’ll find here</h2>
+      <ul>
+        <li>
+          <strong>Deep Dives &amp; Stories</strong> — Longer explorations of how
+          systems work, design trade-offs, and interactive visuals that let you
+          poke at ideas directly in the browser.
+        </li>
+        <li>
+          <strong>Field Notes</strong> — Shorter observations, discoveries, and
+          working notes captured while building software.
+        </li>
+      </ul>
+
+      <h2>Colophon</h2>
+      <p>
+        Built with <a href="https://astro.build/">Astro</a>, authored in
+        Markdown and MDX, highlighted with Expressive Code, and deployed to
+        GitHub Pages. You can browse the source on
+        <a href={SITE.repo}>GitHub</a> or follow updates via
+        <a href="/rss.xml">RSS</a>.
+      </p>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .about-header {
+    padding-top: clamp(2.5rem, 6vw, 4rem);
+    padding-bottom: 2rem;
+  }
+
+  .about-inner {
+    width: min(var(--measure), 100% - var(--gutter) * 2);
+    margin-inline: auto;
+  }
+
+  .about-eyebrow {
+    font-size: 0.8rem;
+    color: var(--accent);
+    margin-bottom: 0.65rem;
+  }
+
+  .about-title {
+    font-size: clamp(2rem, 4vw, 2.75rem);
+  }
+</style>

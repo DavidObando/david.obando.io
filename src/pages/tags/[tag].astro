@@ -1,0 +1,71 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostRow from '@/components/PostRow.astro';
+import { getPublishedPosts, getTagCounts, type Post } from '@/lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const tags = getTagCounts(posts);
+
+  return tags.map(({ tag }) => ({
+    params: { tag },
+    props: {
+      tag,
+      posts: posts.filter((p) => p.data.tags.includes(tag)),
+    },
+  }));
+}
+
+interface Props {
+  tag: string;
+  posts: Post[];
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout title={`#${tag}`} description={`Posts tagged #${tag}.`}>
+  <section class="container page-head">
+    <a href="/tags" class="back-link mono">← All tags</a>
+    <h1 class="page-title">#{tag}</h1>
+    <p class="page-lead mono">{posts.length} {posts.length === 1 ? 'entry' : 'entries'}</p>
+  </section>
+
+  <section class="container tag-posts">
+    {posts.map((post) => <PostRow post={post} />)}
+  </section>
+</BaseLayout>
+
+<style>
+  .page-head {
+    padding-top: clamp(2.5rem, 6vw, 4rem);
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .back-link {
+    display: inline-block;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    text-decoration: none;
+    margin-bottom: 0.75rem;
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 4vw, 2.75rem);
+  }
+
+  .page-lead {
+    margin-top: 0.5rem;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+  }
+
+  .tag-posts {
+    padding-top: 1.5rem;
+  }
+</style>

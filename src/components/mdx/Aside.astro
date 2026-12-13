@@ -1,0 +1,69 @@
+---
+interface Props {
+  label?: string;
+}
+
+const { label = 'Technical detour' } = Astro.props;
+---
+
+<details class="detour">
+  <summary class="detour-summary">
+    <span class="detour-chevron" aria-hidden="true">▸</span>
+    <span>{label}</span>
+  </summary>
+  <div class="detour-body">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .detour {
+    margin-block: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+    font-size: 0.94rem;
+    line-height: 1.65;
+  }
+
+  .detour-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.65rem 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+
+  .detour-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .detour-summary:hover {
+    color: var(--ink);
+  }
+
+  .detour-chevron {
+    display: inline-block;
+    transition: transform 160ms ease;
+    color: var(--accent);
+  }
+
+  .detour[open] .detour-chevron {
+    transform: rotate(90deg);
+  }
+
+  .detour-body {
+    padding: 0.1rem 1rem 0.95rem 2rem;
+    color: var(--ink-secondary);
+  }
+
+  .detour-body :global(p + p) {
+    margin-top: 0.75rem;
+  }
+</style>

@@ -1,0 +1,321 @@
+<div class="rb" data-ring-buffer>
+  <div class="rb-visual">
+    <div class="rb-slots" data-rb-slots role="list" aria-label="Ring buffer slots"></div>
+    <div class="rb-pointers mono">
+      <span class="rb-ptr rb-ptr--read">head (read): <strong data-rb-head>0</strong></span>
+      <span class="rb-ptr rb-ptr--write">tail (write): <strong data-rb-tail>0</strong></span>
+      <span class="rb-ptr">used: <strong data-rb-count>0</strong>/<span data-rb-cap>8</span></span>
+    </div>
+  </div>
+
+  <div class="rb-controls">
+    <div class="rb-buttons">
+      <button type="button" class="rb-btn rb-btn--primary" data-rb-push>
+        Push item
+      </button>
+      <button type="button" class="rb-btn" data-rb-pop>
+        Pop item
+      </button>
+      <button type="button" class="rb-btn" data-rb-reset>
+        Reset
+      </button>
+    </div>
+
+    <label class="rb-toggle">
+      <input type="checkbox" data-rb-overwrite />
+      <span>Overwrite oldest when full</span>
+    </label>
+  </div>
+
+  <p class="rb-status mono" data-rb-status aria-live="polite">
+    Buffer ready — push items to watch the write index wrap around mod 8.
+  </p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-ring-buffer]').forEach((root) => {
+    const CAPACITY = 8;
+    const slotsEl = root.querySelector<HTMLElement>('[data-rb-slots]')!;
+    const headEl = root.querySelector<HTMLElement>('[data-rb-head]')!;
+    const tailEl = root.querySelector<HTMLElement>('[data-rb-tail]')!;
+    const countEl = root.querySelector<HTMLElement>('[data-rb-count]')!;
+    const capEl = root.querySelector<HTMLElement>('[data-rb-cap]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-rb-status]')!;
+    const overwriteInput = root.querySelector<HTMLInputElement>('[data-rb-overwrite]')!;
+    const pushBtn = root.querySelector<HTMLButtonElement>('[data-rb-push]')!;
+    const popBtn = root.querySelector<HTMLButtonElement>('[data-rb-pop]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-rb-reset]')!;
+
+    let buffer: Array<string | null> = Array(CAPACITY).fill(null);
+    let head = 0;
+    let tail = 0;
+    let count = 0;
+    let seq = 1;
+    let lastTouched = -1;
+
+    capEl.textContent = String(CAPACITY);
+
+    const render = () => {
+      slotsEl.innerHTML = '';
+      for (let i = 0; i < CAPACITY; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'rb-slot';
+        slot.setAttribute('role', 'listitem');
+        if (buffer[i] !== null) slot.classList.add('is-filled');
+        if (i === lastTouched) slot.classList.add('is-active');
+
+        const badges: string[] = [];
+        if (i === head) badges.push('<span class="rb-tag rb-tag--head">H</span>');
+        if (i === tail) badges.push('<span class="rb-tag rb-tag--tail">T</span>');
+
+        slot.innerHTML = `
+          <span class="rb-index mono">[${i}]</span>
+          <span class="rb-value mono">${buffer[i] ?? '·'}</span>
+          <span class="rb-tags">${badges.join('')}</span>
+        `;
+        slotsEl.appendChild(slot);
+      }
+
+      headEl.textContent = String(head);
+      tailEl.textContent = String(tail);
+      countEl.textContent = String(count);
+      popBtn.disabled = count === 0;
+    };
+
+    pushBtn.addEventListener('click', () => {
+      const label = `0x${seq.toString(16).toUpperCase().padStart(2, '0')}`;
+      if (count === CAPACITY) {
+        if (!overwriteInput.checked) {
+          statusEl.textContent = `Buffer full (${CAPACITY}/${CAPACITY}) — pop an item or enable overwrite.`;
+          return;
+        }
+        const evicted = buffer[head];
+        buffer[tail] = label;
+        lastTouched = tail;
+        tail = (tail + 1) % CAPACITY;
+        head = (head + 1) % CAPACITY;
+        seq++;
+        statusEl.textContent = `Overwrote ${evicted} at slot [${lastTouched}] with ${label}; head advanced to [${head}].`;
+      } else {
+        buffer[tail] = label;
+        lastTouched = tail;
+        tail = (tail + 1) % CAPACITY;
+        count++;
+        seq++;
+        statusEl.textContent = `Pushed ${label} into slot [${lastTouched}] → next write at [${tail}].`;
+      }
+      render();
+    });
+
+    popBtn.addEventListener('click', () => {
+      if (count === 0) return;
+      const value = buffer[head];
+      buffer[head] = null;
+      lastTouched = head;
+      head = (head + 1) % CAPACITY;
+      count--;
+      statusEl.textContent = `Popped ${value} from slot [${lastTouched}] → next read at [${head}].`;
+      render();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      buffer = Array(CAPACITY).fill(null);
+      head = 0;
+      tail = 0;
+      count = 0;
+      seq = 1;
+      lastTouched = -1;
+      statusEl.textContent = 'Reset buffer — head and tail back at slot [0].';
+      render();
+    });
+
+    // Seed with 3 items so the state is immediately illustrative
+    for (let i = 0; i < 3; i++) {
+      buffer[tail] = `0x${seq.toString(16).toUpperCase().padStart(2, '0')}`;
+      tail = (tail + 1) % CAPACITY;
+      count++;
+      seq++;
+    }
+    render();
+  });
+</script>
+
+<style>
+  .rb {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .rb-visual {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .rb-slots {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 640px) {
+    .rb-slots {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .rb :global(.rb-slot) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    padding: 0.65rem 0.35rem;
+    min-height: 5.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+  }
+
+  .rb :global(.rb-slot.is-filled) {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+
+  .rb :global(.rb-slot.is-active) {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .rb :global(.rb-index) {
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+  }
+
+  .rb :global(.rb-value) {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .rb :global(.rb-tags) {
+    display: flex;
+    gap: 0.25rem;
+    min-height: 1.15rem;
+  }
+
+  .rb :global(.rb-tag) {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    padding: 0.05rem 0.35rem;
+    border-radius: 4px;
+    line-height: 1.3;
+  }
+
+  .rb :global(.rb-tag--head) {
+    background: var(--teal-soft);
+    color: var(--teal);
+    border: 1px solid var(--teal-border);
+  }
+
+  .rb :global(.rb-tag--tail) {
+    background: var(--warm-soft);
+    color: var(--warm);
+    border: 1px solid var(--warm-border);
+  }
+
+  .rb-pointers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+  }
+
+  .rb-ptr--read strong {
+    color: var(--teal);
+  }
+
+  .rb-ptr--write strong {
+    color: var(--warm);
+  }
+
+  .rb-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .rb-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .rb-btn {
+    padding: 0.42rem 0.9rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+  }
+
+  .rb-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .rb-btn--primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  :global([data-theme='dark']) .rb-btn--primary {
+    color: #0d1117;
+  }
+
+  .rb-btn--primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .rb-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .rb-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--ink-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .rb-toggle input {
+    accent-color: var(--accent);
+  }
+
+  .rb-status {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+  }
+</style>

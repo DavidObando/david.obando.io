@@ -1,0 +1,118 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostRow from '@/components/PostRow.astro';
+import { getPublishedPosts } from '@/lib/posts';
+import { SITE } from '@/site.config';
+
+const allPosts = await getPublishedPosts();
+const essays = allPosts.filter((p) => p.data.kind === 'essay').slice(0, 5);
+const notes = allPosts.filter((p) => p.data.kind === 'note').slice(0, 5);
+---
+
+<BaseLayout>
+  <section class="hero container">
+    <p class="hero-eyebrow mono">david.obando.io</p>
+    <h1 class="hero-title">
+      Software explorations, engineering stories, and notes from the workbench.
+    </h1>
+    <p class="hero-lead">
+      I’m {SITE.author}. This is where I write through ideas, unpack how systems
+      work with interactive visuals, and keep a quiet log of things worth remembering.
+    </p>
+  </section>
+
+  <section class="section container">
+    <div class="section-head">
+      <h2 class="section-title">Deep Dives &amp; Stories</h2>
+      <a href="/writing?kind=essay" class="section-more mono">All essays →</a>
+    </div>
+
+    {essays.length > 0 ? (
+      <div class="post-list">
+        {essays.map((post) => <PostRow post={post} />)}
+      </div>
+    ) : (
+      <p class="empty-state">First deep dive coming soon.</p>
+    )}
+  </section>
+
+  {notes.length > 0 && (
+    <section class="section container">
+      <div class="section-head">
+        <h2 class="section-title">Field Notes</h2>
+        <a href="/writing?kind=note" class="section-more mono">All notes →</a>
+      </div>
+
+      <div class="notes-panel">
+        {notes.map((post) => <PostRow post={post} compact />)}
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  .hero {
+    padding-top: clamp(3rem, 7vw, 5rem);
+    padding-bottom: clamp(2.5rem, 5vw, 3.75rem);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-eyebrow {
+    font-size: 0.8rem;
+    color: var(--accent);
+    margin-bottom: 0.85rem;
+  }
+
+  .hero-title {
+    max-width: 24ch;
+    font-size: clamp(2.1rem, 4.6vw, 3.1rem);
+    line-height: 1.12;
+    letter-spacing: -0.022em;
+  }
+
+  .hero-lead {
+    margin-top: 1.15rem;
+    max-width: 58ch;
+    font-size: 1.08rem;
+    line-height: 1.65;
+    color: var(--ink-secondary);
+  }
+
+  .section {
+    padding-top: 3rem;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .section-title {
+    font-size: 1.4rem;
+  }
+
+  .section-more {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .section-more:hover {
+    color: var(--accent);
+  }
+
+  .notes-panel {
+    padding: 0.35rem 1.25rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .empty-state {
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+  }
+</style>

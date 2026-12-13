@@ -1,0 +1,40 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page not found">
+  <section class="container not-found">
+    <p class="mono code">404</p>
+    <h1>Page not found</h1>
+    <p class="message">The page you’re looking for doesn’t exist or has moved.</p>
+    <a href="/" class="home-link mono">← Back home</a>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    padding-block: 6rem;
+  }
+
+  .code {
+    font-size: 0.85rem;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+
+  h1 {
+    font-size: 2.25rem;
+  }
+
+  .message {
+    margin-top: 0.75rem;
+    color: var(--ink-secondary);
+  }
+
+  .home-link {
+    display: inline-block;
+    margin-top: 1.5rem;
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+</style>

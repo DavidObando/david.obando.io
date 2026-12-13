@@ -1,0 +1,219 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatMonthDay, getPublishedPosts, groupByYear } from '@/lib/posts';
+
+const posts = await getPublishedPosts();
+const grouped = groupByYear(posts);
+const essayCount = posts.filter((p) => p.data.kind === 'essay').length;
+const noteCount = posts.filter((p) => p.data.kind === 'note').length;
+---
+
+<BaseLayout title="Writing" description="All deep dives, essays, and field notes.">
+  <section class="container page-head">
+    <h1 class="page-title">Writing</h1>
+    <p class="page-lead">
+      Long-form engineering stories and interactive deep dives alongside shorter field notes.
+    </p>
+
+    <div class="filters" role="tablist" aria-label="Filter writing by type">
+      <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true">
+        All <span class="mono filter-count">{posts.length}</span>
+      </button>
+      <button type="button" class="filter-btn" data-filter="essay" role="tab" aria-selected="false">
+        Deep Dives <span class="mono filter-count">{essayCount}</span>
+      </button>
+      <button type="button" class="filter-btn" data-filter="note" role="tab" aria-selected="false">
+        Notes <span class="mono filter-count">{noteCount}</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="container archive">
+    {grouped.map(({ year, posts: yearPosts }) => (
+      <div class="year-group" data-year-group>
+        <h2 class="year-heading mono">{year}</h2>
+        <ul class="archive-list">
+          {yearPosts.map((post) => (
+            <li class="archive-row" data-kind={post.data.kind}>
+              <a href={`/posts/${post.id}`} class="archive-link">
+                <time class="mono archive-date" datetime={post.data.publishedAt.toISOString()}>
+                  {formatMonthDay(post.data.publishedAt)}
+                </time>
+                <span class="archive-main">
+                  <span class="archive-title">{post.data.title}</span>
+                  <span class="archive-badges">
+                    {post.data.kind === 'note' && <span class="pill pill--note">Note</span>}
+                    {post.data.interactive && <span class="pill pill--interactive">Interactive</span>}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </section>
+</BaseLayout>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const rows = document.querySelectorAll<HTMLLIElement>('[data-kind]');
+  const groups = document.querySelectorAll<HTMLElement>('[data-year-group]');
+
+  const applyFilter = (filter: string) => {
+    buttons.forEach((btn) => {
+      const active = btn.dataset.filter === filter;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    rows.forEach((row) => {
+      const visible = filter === 'all' || row.dataset.kind === filter;
+      row.hidden = !visible;
+    });
+
+    groups.forEach((group) => {
+      const anyVisible = Array.from(group.querySelectorAll<HTMLLIElement>('[data-kind]')).some(
+        (row) => !row.hidden,
+      );
+      group.hidden = !anyVisible;
+    });
+  };
+
+  const initial = new URLSearchParams(window.location.search).get('kind');
+  if (initial === 'essay' || initial === 'note') {
+    applyFilter(initial);
+  }
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.filter ?? 'all';
+      applyFilter(next);
+      const url = new URL(window.location.href);
+      if (next === 'all') url.searchParams.delete('kind');
+      else url.searchParams.set('kind', next);
+      window.history.replaceState({}, '', url);
+    });
+  });
+</script>
+
+<style>
+  .page-head {
+    padding-top: clamp(2.5rem, 6vw, 4rem);
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 4vw, 2.75rem);
+  }
+
+  .page-lead {
+    margin-top: 0.7rem;
+    max-width: 56ch;
+    color: var(--ink-secondary);
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.88rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-secondary);
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+
+  .filter-btn:hover {
+    color: var(--ink);
+    border-color: var(--border-strong);
+  }
+
+  .filter-btn.is-active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .filter-count {
+    font-size: 0.76rem;
+    opacity: 0.8;
+  }
+
+  .archive {
+    padding-top: 2.25rem;
+  }
+
+  .year-group + .year-group {
+    margin-top: 2.5rem;
+  }
+
+  .year-heading {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .archive-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .archive-row {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .archive-link {
+    display: grid;
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 1rem;
+    padding-block: 0.9rem;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .archive-date {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .archive-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .archive-title {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    color: var(--ink);
+    transition: color 140ms ease;
+  }
+
+  .archive-link:hover .archive-title {
+    color: var(--accent);
+  }
+
+  .archive-badges {
+    display: inline-flex;
+    gap: 0.4rem;
+  }
+</style>

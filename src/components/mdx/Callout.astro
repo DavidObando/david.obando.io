@@ -1,0 +1,71 @@
+---
+interface Props {
+  kind?: 'note' | 'insight' | 'warning' | 'story';
+  title?: string;
+}
+
+const { kind = 'note', title } = Astro.props;
+
+const defaultTitles: Record<NonNullable<Props['kind']>, string> = {
+  note: 'Note',
+  insight: 'Key insight',
+  warning: 'Trade-off',
+  story: 'Field story',
+};
+
+const heading = title ?? defaultTitles[kind];
+---
+
+<aside class:list={['callout', `callout--${kind}`]}>
+  <p class="callout-title">{heading}</p>
+  <div class="callout-body">
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .callout {
+    margin-block: 1.75rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    border-left-width: 3px;
+    background: var(--surface);
+    font-size: 0.96rem;
+    line-height: 1.65;
+  }
+
+  .callout--note {
+    border-left-color: var(--accent);
+    background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface));
+  }
+
+  .callout--insight {
+    border-left-color: var(--teal);
+    background: color-mix(in srgb, var(--teal-soft) 45%, var(--surface));
+  }
+
+  .callout--warning {
+    border-left-color: var(--warm);
+    background: color-mix(in srgb, var(--warm-soft) 45%, var(--surface));
+  }
+
+  .callout--story {
+    border-left-color: var(--border-strong);
+    background: var(--bg-subtle);
+  }
+
+  .callout-title {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+    margin-bottom: 0.45rem;
+  }
+
+  .callout-body :global(p + p) {
+    margin-top: 0.75rem;
+  }
+</style>

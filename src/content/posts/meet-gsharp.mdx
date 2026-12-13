@@ -1,0 +1,239 @@
+---
+title: "Meet G#: a modern .NET language with Go, Kotlin, and Swift ergonomics"
+summary: "A tour of G# 0.3 — a compact, modern language compiling directly to managed .NET assemblies with full CLR interop, data classes, null safety, structured concurrency, and real developer tooling."
+kind: essay
+publishedAt: 2026-07-09
+tags: [gsharp, dotnet, compilers, programming-languages]
+coverImage: /images/posts/meet-gsharp-cover.png
+coverAlt: Meet G# — a modern .NET language with Go, Kotlin, and Swift ergonomics
+originallyPublishedOn: LinkedIn
+originallyPublishedUrl: https://www.linkedin.com/pulse/meet-g-modern-net-language-go-kotlin-swift-ergonomics-david-obando-lwofc/
+---
+
+import Figure from '@/components/mdx/Figure.astro';
+
+## There is a new way to write .NET
+
+G# is a modern, simple, and accessible programming language that compiles straight to managed .NET assemblies. It borrows the everyday ergonomics of Go, Kotlin, and Swift (a small, predictable surface; explicit types; sealed hierarchies; first-class nullable handling) and runs on the exact same runtime you already use. Every base-class-library type, every NuGet package, and every `dotnet` tool works out of the box.
+
+With the 0.3 release, G# has matured enough to share broadly. This is a tour of what it is, why it exists, and how to try it in about five minutes.
+
+## The one-line pitch
+
+> G# gives you a modern, Kotlin-/Swift-shaped syntax without giving up the .NET ecosystem, MSBuild projects, Portable PDB debugging, or C# interop.
+
+Here is the obligatory hello:
+
+```gsharp
+package Hello
+
+import System
+
+func greet(name string) string {
+    return "Hello, $name!"
+}
+
+Console.WriteLine(greet("world"))
+```
+
+If you know Go, Kotlin, Swift, or TypeScript, most of that reads without a manual. If you know .NET, `Console.WriteLine` and `System` are exactly what you think they are, because they are the CLR types you already know.
+
+## Why another .NET language?
+
+C# is excellent, but it is also large, and it carries decades of history. G# starts from a different constraint: keep the language surface small and predictable, and let the runtime do the heavy lifting.
+
+That makes G# a good fit if you:
+
+- want a compact, modern syntax but still need real CLR interop and the `dotnet` toolchain;
+- want to learn or teach .NET without starting from C#;
+- like Go's package-oriented layout and Kotlin/Swift's null-safety and data-shape ergonomics, and want them on the CLR.
+
+G# is not trying to replace C# or Go. It targets the same runtime and libraries as C#, so it interoperates rather than competes.
+
+## A taste of the language
+
+### Data classes: equality, copy-with, and deconstruction for free
+
+```gsharp
+data class Person(Name string, Age int32)
+
+let alice = Person("Alice", 30)
+let older = alice with { Age = 31 }
+let (n, a) = older
+
+Console.WriteLine("$n is $a")                     // Alice is 31
+Console.WriteLine(alice == older)                 // False
+Console.WriteLine(alice == Person("Alice", 30))   // True — structural equality
+```
+
+`data class` synthesizes structural equality, a `with`-copy expression, and deconstruction. `data struct` is the value-typed counterpart with the same synthesized members.
+
+### Null safety that the compiler enforces
+
+G# uses `nil`, not `null`, and nullability is part of the type. A plain `T` cannot hold `nil`; a `T?` can. Safe access `?.`, coalescing `??`, and assertion `!!` round out the model, and there is dedicated syntax for unwrapping:
+
+```gsharp
+func Greet(name string?) {
+    if let n = name {
+        Console.WriteLine("hi $n")
+    } else {
+        Console.WriteLine("hi stranger")
+    }
+}
+
+Greet("Ada")
+Greet(nil)
+```
+
+`guard let v = expr else { return }` is the partner form: it binds `v` for the rest of the block and forces the `else` branch to exit.
+
+### Structured concurrency with `scope`
+
+```gsharp
+async func compute(n int32) int32 {
+    await Task.Delay(5)
+    return n * 2
+}
+
+async func runAll() {
+    let a = await compute(3)
+    let b = await compute(4)
+    Console.WriteLine("a = $a, b = $b")
+}
+
+scope {
+    runAll().Wait()
+}
+```
+
+`async`/`await` work directly over `Task` and `Task[T]` and lower to normal .NET state machines. `scope { ... }` is the structured-concurrency block: child work started inside is joined before control leaves, and failures are observed rather than silently lost. If you miss Go, channels and goroutines (`go`, `chan`, `select`) ship as an opt-in extension.
+
+### Precise numeric types
+
+G# uses width-bearing primitive names — `int8`, `uint16`, `int32`, `uint64`, `float32`, `float64` — so the size of every value is visible in source. Friendly aliases (`int`, `long`, `float`, `double`, …) resolve to the canonical names, so you are never guessing how wide a number is.
+
+## It really is .NET
+
+This is the part that makes G# more than a syntax experiment. Every .NET type (your code, third-party NuGet packages, the BCL) is callable with the syntax you already know. CLR generics use G#'s bracket spelling, and methods, properties, indexers, LINQ, and `for in` over `IEnumerable[T]` all just work:
+
+```gsharp
+import System.Collections.Generic
+import System.Linq
+
+let nums = List[int32]()
+nums.Add(1); nums.Add(2); nums.Add(3); nums.Add(4)
+
+let evens = nums.Where((x int32) -> x % 2 == 0)
+for v in evens {
+    Console.WriteLine(v)
+}
+
+Console.WriteLine(nums.Sum())
+```
+
+G# even speaks the unmanaged boundary directly. A body-less `func` carrying `@DllImport` or `@LibraryImport` binds as a P/Invoke stub — no `extern` keyword needed:
+
+```gsharp
+import System.Runtime.InteropServices
+
+@DllImport("libc", EntryPoint: "strlen", CharSet: CharSet.Ansi)
+func StrLen(text string) nint;
+
+Console.WriteLine(StrLen("Hello, world!"))   // 13
+```
+
+Constructors, overloads, events, delegates, `ref`/`out`/`in` parameters, operators, conversions, generics, and struct marshalling are all part of the interop surface.
+
+## Getting started in three commands
+
+G# ships as a normal part of the .NET toolchain: an MSBuild SDK (`Gsharp.NET.Sdk`) and a `dotnet new` template package (`Gsharp.Templates`), both on NuGet. A `.gsproj` is just a .NET project that happens to compile `.gs` files.
+
+```bash
+dotnet new install Gsharp.Templates
+dotnet new gsharp-console -n MyApp
+cd MyApp && dotnet build && dotnet run
+# -> Hello from GSharp!
+```
+
+A minimal project file looks like any other modern .NET project:
+
+```xml title="MyApp.gsproj"
+<Project Sdk="Gsharp.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>MyApp</RootNamespace>
+  </PropertyGroup>
+</Project>
+```
+
+Prefer to experiment first? Two published global tools help you try G# before you commit to a project layout:
+
+```bash
+dotnet tool install --global Gsharp.Repl  # gsi interactive REPL / script runner
+dotnet tool install --global Gsharp.Cs2Gs # cs2gs C#-to-G# migration tool
+```
+
+### `gsi` — the REPL and script runner
+
+`gsi` (from the `Gsharp.Repl` package) is the fastest way to poke at the language. It is a full-screen, keyboard-first TUI that reuses the real compiler and language-server engine, so the prompt has live syntax colors, completion, hover, and diagnostics. Run it with no arguments for an interactive session where state carries forward between submissions:
+
+```bash
+gsi
+```
+
+<Figure caption="gsi">
+  <img src="/images/posts/meet-gsharp-gsi.png" alt="gsi interactive REPL terminal UI" loading="lazy" decoding="async" />
+</Figure>
+
+Point it at a file to evaluate a script and exit — no `.gsproj` required, which makes it handy for one-offs and CI checks:
+
+```bash
+gsi hello.gs
+```
+
+### `cs2gs` — the C#-to-G# migrator
+
+Already have C#? `cs2gs` (from the `Gsharp.Cs2Gs` package) translates C# source into canonical G# and then validates the result through the real toolchain in a `translate -> compile -> IL-verify -> test-parity` pipeline. It is more than a convenience: it doubles as the compiler's quality gate, with a machine-checked construct-coverage inventory and automated gap triage, so migration coverage keeps expanding release over release.
+
+```bash
+cs2gs --help       # list the migrate / report / coverage / triage verbs
+```
+
+## Tooling, not just a compiler
+
+G# ships real developer tooling from day one:
+
+- **`gsc`**: the command-line compiler that emits managed PE assemblies, reference assemblies, and Portable PDBs.
+- **`gsi`**: the `Gsharp.Repl` global tool — an interactive REPL and single-file script runner for trying the language with zero project setup.
+- **`cs2gs`**: the `Gsharp.Cs2Gs` global tool — a C#-to-G# migrator that translates C# projects to canonical G# and runs a `translate -> compile -> IL-verify -> test-parity` pipeline. It doubles as the compiler's quality gate.
+- **VS Code extension**: published on the Marketplace; syntax highlighting, completion, hover, diagnostics, formatting, and build/run/debug for `.gs` and `.gsproj`. Install with `code --install-extension gsharplang.vscode-gsharp`.
+- **Language server**: the LSP backing the editor experience, with incremental binding and a cross-session cold-start cache in 0.3.
+- **Portable PDB debugging**: step through emitted assemblies with the normal .NET/CoreCLR debugger.
+
+Both `gsi` and `cs2gs` are documented in full on the site — see the [REPL and script runner](https://davidobando.github.io/gsharp/docs/next/tooling/repl) and [C# to G# migration](https://davidobando.github.io/gsharp/docs/tooling/cs2gs) pages.
+
+## What's new in 0.3
+
+The 0.3 line is a breadth-and-interop release. It fills in much more of the C#-facing surface so that porting real code hits fewer walls:
+
+- **More expression and declaration forms**: `throw` expressions, value-producing `++`/`--`, from-end indexes `^n` and ranges `1..3`, expression-bodied members via `->`, collection initializers (`List[T]{…}`, `Dictionary[K,V]{…}`), partial and nested types, user indexers and conversion operators, static imports, and Kotlin-style `object { … }` anonymous objects.
+- **An unsafe pointer surface**: raw pointers `*T`, `stackalloc`, `fixed`, the `unmanaged` constraint, and `sizeof(T)`.
+- **C#-compatible numeric conversions**: literal narrowing/widening and implicit promotion at call sites now align with C#.
+- **`cs2gs` migration tooling** and a `gsgen` host that runs Roslyn source generators against native G# projects.
+- **Faster tooling**: incremental binding, semantic-model memoization, and a cross-session cold-start cache in the language server.
+
+Earlier lines are worth knowing about too: 0.1 established the core language and library; 0.2 was the syntax-and-ergonomics release that added `if let`/`guard let`, arrow lambdas, method overloading and optional parameters, named arguments, `ref`/`out`/`in`, reified generics, and the opt-in Go concurrency extension.
+
+## Project status
+
+G# is pre-1.0. The 0.3 base is an implementation-status milestone, not a long-term compatibility promise, and the language is still growing. Some CLR interop features are emit-only (the in-process interpreter path used for quick experiments cannot marshal function literals into CLR delegates everywhere the emitted assembly can), and `cs2gs` migration coverage is still expanding. The documentation is careful to call out where the compiler and interpreter differ.
+
+## Try it
+
+- Docs, tour, and specification: [davidobando.github.io/gsharp](https://davidobando.github.io/gsharp/)
+- Install guide: [Getting Started — Install](https://davidobando.github.io/gsharp/docs/getting-started/install)
+- A Tour of G#: [Tour](https://davidobando.github.io/gsharp/docs/tour)
+- Source: [github.com/DavidObando/gsharp](https://github.com/DavidObando/gsharp)
+
+If you already have the .NET SDK installed, you are three commands away from a running G# program. Give it a try, and open an issue if something surprises you — the project welcomes contributions.

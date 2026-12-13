@@ -1,0 +1,109 @@
+---
+import { estimateReadingTime, formatDate, type Post } from '@/lib/posts';
+
+interface Props {
+  post: Post;
+  compact?: boolean;
+}
+
+const { post, compact = false } = Astro.props;
+const { title, summary, kind, publishedAt, interactive, tags } = post.data;
+const readingMinutes = estimateReadingTime(post.body);
+---
+
+<article class:list={['post-item', { 'post-item--compact': compact }]}>
+  <a href={`/posts/${post.id}`} class="post-link">
+    <div class="post-meta">
+      <time class="mono post-date" datetime={publishedAt.toISOString()}>
+        {formatDate(publishedAt, 'short')}
+      </time>
+      <span class="meta-dot" aria-hidden="true">·</span>
+      <span class="mono post-read">{readingMinutes} min read</span>
+      {kind === 'note' && <span class="pill pill--note">Note</span>}
+      {interactive && <span class="pill pill--interactive">Interactive</span>}
+    </div>
+
+    <h3 class="post-title">{title}</h3>
+
+    {!compact && <p class="post-summary">{summary}</p>}
+  </a>
+
+  {!compact && tags.length > 0 && (
+    <div class="post-tags">
+      {tags.map((tag) => (
+        <a href={`/tags/${tag}`} class="tag-link">#{tag}</a>
+      ))}
+    </div>
+  )}
+</article>
+
+<style>
+  .post-item {
+    padding-block: 1.35rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .post-item:first-child {
+    padding-top: 0.25rem;
+  }
+
+  .post-item:last-child {
+    border-bottom: 0;
+  }
+
+  .post-item--compact {
+    padding-block: 0.9rem;
+  }
+
+  .post-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    margin-bottom: 0.35rem;
+  }
+
+  .meta-dot {
+    opacity: 0.5;
+  }
+
+  .post-title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.28rem, 2vw, 1.52rem);
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--ink);
+    transition: color 140ms ease;
+  }
+
+  .post-item--compact .post-title {
+    font-size: 1.15rem;
+  }
+
+  .post-link:hover .post-title {
+    color: var(--accent);
+  }
+
+  .post-summary {
+    margin-top: 0.45rem;
+    max-width: 62ch;
+    font-size: 0.96rem;
+    line-height: 1.6;
+    color: var(--ink-secondary);
+  }
+
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.8rem;
+  }
+</style>
