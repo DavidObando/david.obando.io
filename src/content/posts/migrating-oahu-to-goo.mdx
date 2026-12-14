@@ -1,0 +1,236 @@
+---
+title: "Moving Oahu from Avalonia to Goo"
+summary: "I migrated Oahu's desktop app from Avalonia 11 to Goo, a declarative, Vulkan-rendered UI framework for .NET written in G#. No XAML, no UI source generators, fewer files, more tests, and code that feels a lot like SwiftUI."
+kind: essay
+publishedAt: 2026-12-13
+tags: [goo, gsharp, dotnet, vulkan, desktop]
+coverImage: /images/posts/migrating-oahu-to-goo-cover.gif
+coverAlt: Goo — a declarative .NET GUI framework rendered with Vulkan
+---
+
+import Aside from '@/components/mdx/Aside.astro';
+import Callout from '@/components/mdx/Callout.astro';
+import Figure from '@/components/mdx/Figure.astro';
+
+I recently migrated [Oahu](https://github.com/DavidObando/Oahu), my standalone audiobook manager written in [G#](https://github.com/DavidObando/gsharp), from Avalonia 11 to [Goo](https://github.com/obselate/goo).
+
+I expected a weekend of fighting layout quirks and missing desktop plumbing. Instead, I was surprised by how smooth it was and how much I liked the result, which also took very little effort on my part to produce (with AI assistance) but most importantly it was very easy to understand the entire change.
+
+This post is about the technical side: the stack, the rendering and build pipelines, and the code. It's not about visual design. If you think the new UI is ugly, fair enough, but UI design is not why I'm writing this. I'm just a basic dev, okay?
+
+<Figure caption="Oahu before: the Avalonia 11 desktop app." wide>
+  <img src="/images/posts/oahu-avalonia.png" alt="Oahu desktop app rendered with Avalonia 11" loading="lazy" decoding="async" />
+</Figure>
+
+<Figure caption="Oahu after: the same desktop app rebuilt on Goo (Vulkan), rendered from fixture data via snapshot mode." wide>
+  <img src="/images/posts/oahu-goo.png" alt="Oahu desktop app rendered with Goo" loading="lazy" decoding="async" />
+</Figure>
+
+## What Goo is
+
+[Goo](https://github.com/obselate/goo) is a declarative, retained-tree GUI framework for .NET 10 and .NET 11 with no XAML. It's written in G#, so it compiles to ordinary managed assemblies and you can use it from C#, F#, G#, Visual Basic, or PowerShell.
+
+Three things about its stack mattered most to me. It renders straight to Vulkan 1.3, with no Skia layer in the middle. On Apple silicon it bundles MoltenVK, so there's nothing extra to install. And NativeAOT is its default release format, not an afterthought. There's a lot more underneath (GPU text shaping through HarfBuzz, a SIMD software renderer as a fallback, SDL3 windowing, AccessKit accessibility, Flexbox and CSS-style grid layout), and the [README](https://github.com/obselate/goo) covers it well.
+
+For Oahu, the package list in `Oahu.App.gsproj` went from five Avalonia packages (`Avalonia`, `Avalonia.Desktop`, `Avalonia.Controls.DataGrid`, `Avalonia.Fonts.Inter`, `Avalonia.Themes.Fluent`) to three: `Goo`, `Goo.Widgets`, and `Goo.Accessibility`.
+
+## The code, before and after
+
+In Avalonia, every screen lived in two languages and two files (`.axaml` + `.axaml.gs`), glued together by stringly-typed bindings, `IValueConverter` classes, and lifecycle hooks.
+
+Even the simplest screen in Oahu, the About view, needed a 39-line XML file, a 22-line code-behind class with `InitializeComponent()`, and an 11-line ViewModel:
+
+```xml title="Before: src/Oahu.UI/Views/AboutView.axaml (excerpt)"
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Oahu.Core.UI.Avalonia.ViewModels"
+             x:Class="Oahu.Core.UI.Avalonia.Views.AboutView"
+             x:DataType="vm:AboutViewModel"
+             x:CompileBindings="True">
+  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Margin="32">
+    <TextBlock Text="{Binding AppName}" FontSize="28" FontWeight="Bold" />
+    <TextBlock Text="{Binding Version, StringFormat='Version {0}'}" FontSize="14" />
+    <Button Click="OpenRepositoryLink" Background="Transparent" BorderThickness="0">
+      <TextBlock Text="https://github.com/davidobando/oahu" TextDecorations="Underline" />
+    </Button>
+  </StackPanel>
+</UserControl>
+```
+
+The interactive screens were where it really hurt. The setup wizard needed two `IValueConverter` classes (`StepVisibilityConverter` and `OneBasedConverter`), a `FindControl[Button]("btnCopyUrl")` lookup inside `OnLoaded`, and `OnLoaded`/`OnUnloaded` subscription plumbing just to open a native folder picker. In `BookLibraryView.axaml.gs`, keeping the selected book scrolled into view took nested `Dispatcher.UIThread.Post(..., DispatcherPriority.Render)` and `DispatcherPriority.Background` callbacks.
+
+In Goo, Oahu's entire top-level layout is one `Build()` method in `Shell.gs`:
+
+```gsharp title="After: src/Oahu.App/Shell.gs"
+protected override func Build() Blob {
+    ScheduleNoticeDismissal()
+    let content = switch page {
+        case "downloads": DownloadsPage()
+        case "settings": SettingsPage()
+        case "about": AboutPage()
+        default: LibraryPage()
+    }
+    let root = Column{
+        Width: Length.Percent(100.0),
+        Height: Length.Percent(100.0),
+        BackgroundColor: p.Bg,
+        Color: p.Ink,
+        HeaderDeck(),
+        Row{
+            Flex: 1.0,
+            MinHeight: 0.0,
+            NavRail(),
+            Column{
+                Flex: 1.0,
+                MinWidth: 0.0,
+                MinHeight: 0.0,
+                content,
+            },
+        },
+        JobDock(),
+        Toasts(),
+        AccountPopover(),
+    }
+    if let wizard = vm.Wizard {
+        root.Add(WizardOverlay(wizard))
+    } else if vm.IsBusy {
+        root.Add(BusyOverlay())
+    }
+    return root
+}
+```
+
+A real settings panel, with checkboxes, descriptions, a conditional disabled state, and an async folder picker, is just typed G# expressions. No converters, no code-behind:
+
+```gsharp title="After: src/Oahu.App/Pages.gs (excerpt)"
+let exportPanel = Ui.Panel(p, "Export", "AAX", Column{
+    Padding: 16.0,
+    Gap: 14.0,
+    Checkbox{
+        Value: settings.ExportToAax,
+        Label: "Export to AAX",
+        Description: "Also write an .aax copy for players that need one.",
+        OnChange: (v bool) -> {
+            settings.ExportToAax = v
+        },
+    },
+    FolderField(
+        "Export folder",
+        settings.ExportDirectory,
+        "Choose a folder",
+        (v string) -> { settings.ExportDirectory = v },
+        () -> settings.BrowseExportDirectoryAsync(),
+        !settings.ExportToAax,
+    ),
+})
+```
+
+Conditional UI is an ordinary `if` or `if let`. Switching pages is an ordinary `switch`. A command is a lambda, `() -> library.QueueSelected()`, and a sortable, resizable `DataGrid[BookItem]` column is a typed lambda, `(b BookItem) -> StatePlate(b.StateLabel)`. If you rename a property on a ViewModel, the compiler flags every view that uses it. Nothing fails silently at runtime the way a XAML binding can. In fact, during the migration I found that the Avalonia library filter box had been bound to a property nothing ever read.
+
+## The numbers
+
+These counts come from Oahu's git history at three points: the last Avalonia commit (`cb67252`), the Goo migration commit (`e71ffee`, [PR #90](https://github.com/DavidObando/Oahu/pull/90)), and current `main`, which adds five theme presets and extra telemetry chrome from [PR #94](https://github.com/DavidObando/Oahu/pull/94). All counts are source files, excluding `.gsproj`.
+
+| Metric | Avalonia 11 (`cb67252`) | Goo at migration (`e71ffee`) | Goo on `main` |
+| --- | ---: | ---: | ---: |
+| Source files (desktop UI + VMs) | **30** | **18** (−40%) | **18** |
+| Languages in the view layer | **2** (XAML + G#) | **1** (G#) | **1** (G#) |
+| Core view files / lines | **20 files / 1,758 lines** | **3 files / 1,620 lines** | **3 files / 1,750 lines** |
+| Value converter files | **2** (62 lines) | **0** | **0** |
+| `.axaml` files (XamlIl-compiled) | **9** (871 lines) | **0** | **0** |
+| MVVM generator attrs (`@ObservableProperty` + `@RelayCommand`) | **85** (63 + 22) | **0** | **0** |
+| Generated-backed `partial` classes | **15** | **0** | **0** |
+| Custom theme & UI kit (`Deck`, `Ui`, `Icons`) | *0 (used `Avalonia.Themes.Fluent`)* | **3 files / 687 lines** | **3 files / 1,190 lines** |
+| Automated snapshot harness & fixtures | **0** | **2 files / 416 lines** | **2 files / 426 lines** |
+| Presentation ViewModels | **6 files / 1,230 lines** | **6 files / 1,815 lines** | **6 files / 1,854 lines** |
+| UI-agnostic ports/backend/settings | **0** *(coupled to `MainWindow`)* | **3 files / 418 lines** | **3 files / 433 lines** |
+| Total desktop source lines | **3,165** | **5,072** | **5,769** |
+| Desktop presentation unit tests | **0** | **38** | **38** |
+
+The screens themselves got smaller. Avalonia's view layer was 1,758 lines across 20 files: 9 `.axaml` files (871 lines), 9 `.axaml.gs` code-behinds (825 lines), and 2 converters (62 lines). At migration, the equivalent Goo screens (`Shell.gs`, `Pages.gs`, `Wizard.gs`) came to 1,620 lines across 3 files.
+
+Those 138 fewer lines also include new features: the fixed library filter, keyboard shortcuts, inline modals and popovers, auto-dismissing toasts, and runtime theme switching.
+
+The total grew because the migration also added three things the Avalonia version didn't have:
+
+- A custom UI kit instead of an off-the-shelf theme: 687 lines at migration, 1,190 on `main` after the theme presets. If you use `Goo.Themes` instead of rolling your own panels and vector icons, you skip this cost.
+- Automated visual snapshots of 19 screens, backed by mock data (416 lines across `Snapshot.gs` and `Fixtures.gs`). `FixtureBackend` supplies public-domain titles, a fake account, and generated cover art and CAPTCHA images so snapshot runs never touch the network or real credentials.
+- A decoupled, tested presentation layer. In the Avalonia app, `MainWindow.axaml.gs` was a 475-line code-behind that mixed startup, downloads, and dialogs with window state. I moved that orchestration into `Oahu.Presentation` (`ShellViewModel.gs`, `Ports.gs`, `OahuBackend.gs`), which references no UI framework at all and sits behind an `IOahuBackend` seam so the same mock data drives both the snapshot harness and unit tests. Along the way I replaced the 85 generated attributes with explicit properties and methods. Presentation tests went from 0 to 38.
+
+## The code-generator tax (especially in G#)
+
+With Avalonia 11 and `CommunityToolkit.Mvvm`, Oahu's desktop UI went through three separate layers of build-time code generation and IL rewriting:
+
+1. Avalonia's XAML name generator (`Avalonia.Generators`) read the `.axaml` files as `@(AdditionalFiles)` and generated `partial class` counterparts with `InitializeComponent()` and the `x:Name` control fields.
+2. CommunityToolkit.Mvvm's Roslyn source generators ran against 85 attributes across Oahu's 6 ViewModels: 63 `@ObservableProperty` fields and 22 `@RelayCommand` methods.
+3. Avalonia's XAML IL compiler (`CompileAvaloniaXaml`, aka XamlIl) hooked `AfterCompile` to parse all 9 `.axaml` files and weave compiled XAML directly into the emitted assembly, in two projects (`Oahu.App` and `Oahu.UI`).
+
+In a C# project, source generators already add build complexity and IDE latency. In a G# project, the tax is steeper.
+
+<Aside label="How Roslyn source generators work in a G# build (gsgen)">
+  G#'s compiler (`gsc`) is intentionally Roslyn-free. It compiles `.gs`, not `.cs`. To let native `.gsproj` projects consume C#-targeted Roslyn source generators from NuGet, `Gsharp.NET.Sdk` ships an out-of-process generator host called `gsgen`:
+
+  1. `gsgen` parses and binds the project's `.gs` declarations and projects them into synthetic C# stub files (preserving attributes, partial modifiers, and `#line` mappings).
+  2. It resolves `analyzers/dotnet/cs` packages, forwards `@(AdditionalFiles)` (including `.axaml`) and MSBuild generator options (such as `AvaloniaNameGeneratorBehavior`), and executes the real Roslyn generators against the C# stubs.
+  3. Every C# file those generators emit is automatically migrated back into G# by the `cs2gs` translator core and written as `.g.gs` partial files under `obj/gsgen/`.
+  4. `gsc` compiles the user's `.gs` files together with the translated `.g.gs` partials.
+  5. Finally, for Avalonia, `CompileAvaloniaXaml` runs in `AfterCompile` to weave compiled XAML IL into the output DLL.
+</Aside>
+
+I built that bridge, and I'm glad it exists for the cases where there's no alternative. But I'm happier not needing it for my UI.
+
+After the move, all of it is gone (see the table above). There's no C# stub projection, no Roslyn generator pass for UI or MVVM boilerplate, no C#-to-G# back-translation, and no post-compile XAML weaving. `Oahu.App` is plain `.gs` source compiled straight by `gsc`. The only `partial` left is `Shell`, which I split by hand across `Shell.gs`, `Pages.gs`, `Wizard.gs`, and `Snapshot.gs` to keep each file readable.
+
+## How rendering works
+
+Desktop frameworks built on XAML carry a lot of runtime ceremony between "my state changed" and "pixels hit the swapchain": dependency-property invalidation, style-selector matching, binding evaluation, visual/logical tree synchronization, and then a general-purpose 2D canvas on top of the GPU.
+
+Goo's path is much shorter. A stateful component subclasses `Cell` and overrides `Build() Blob`. Each rebuild returns a fresh tree of immutable `Blob` descriptors, and Goo reconciles that against the mounted tree by type and key. On the GPU side, its `VulkanSceneCompiler` handles culling, layer elision, damage tracking, subtree and paint caching, and glyph rendering, so only what actually changed gets re-recorded and uploaded.
+
+Oahu's side of this is small. `Shell` listens to `PropertyChanged` on its view models and collapses any burst of notifications into a single `Rebuild()` on the UI thread, using an atomic flag and `window.Post(...)`. Cover art decodes off the UI thread with `ImageSource.LoadThumbnail(path, 480, 480)` inside `Task.Run`, gets cached per ASIN, and triggers a `QueueRebuild()` when it's ready.
+
+In day-to-day use, resizing the window, scrolling the virtualized `DataGrid`, switching views, and watching progress updates all feel snappier than they did on Avalonia. It feels closer to a native GPU tool than a typical managed desktop app.
+
+One bonus I didn't expect was automated visual snapshots. Goo exposes `Window.CaptureAsync`, which Oahu hooks up to an `OAHU_UI_SNAPSHOT_DIR` mode. Set that environment variable and the app boots against in-memory fixture data, renders 19 screens across themes and high-contrast variants straight to PNGs, and exits. There's no headless browser and no fragile UI automation driver.
+
+## Trade-offs worth knowing
+
+A few things to keep in mind if you want to take Goo out for a ride:
+
+- It's pre-1.0. Goo is at `0.33.1` and moves fast, so maybe expect some view-layer churn across upgrades.
+- Platform support is narrower than Avalonia's. Goo ships native desktop binaries for macOS 14+ on Apple silicon, Windows `x64` and `arm64`, and Linux `x64` on native Wayland. X11/XWayland, Intel Macs, and Linux ARM64 aren't supported yet, so Oahu's Intel Mac and Linux ARM64 packages currently ship only `oahu-cli`.
+- Some desktop conventions are missing. Goo has native file dialogs, clipboard, notifications, and tray support, but no native menu bar on Wayland. Oahu's macOS-only "About Oahu" menu item became an in-app page instead.
+
+## Why it feels like Swift and SwiftUI
+
+If you've built a macOS or iOS app with Swift and SwiftUI, the code above probably looks familiar.
+
+G# already brings Swift-like ergonomics to the CLR: `let` vs `var`, non-null-by-default types with `T?`, `if let` and `guard let` unwrapping, `data struct` value types, arrow lambdas, and expression-oriented `switch`. Pair that with Goo, and the mapping to SwiftUI is almost one-to-one:
+
+| Swift + SwiftUI | G# + Goo |
+| --- | --- |
+| `struct CounterView: View` | `class Counter : Cell` |
+| `var body: some View` | `protected override func Build() Blob` |
+| `VStack` / `HStack` / `Spacer()` | `Column{ ... }` / `Row{ ... }` / `Container{ Flex: 1 }` |
+| `if let` / `switch` inside `body` | `if let` / `switch` / `...spread` inside `Build()` |
+| `@State` local fields | Plain fields on `Cell` + auto-rebuilding `Callback` |
+| `@Observable` shared state | `Observable` (`Track` / `Set`) with automatic per-reader rebuilds |
+| Value-typed child views | `data struct` props + `operator implicit` calling `Cell.Mount` |
+
+The difference is that you're not tied to Apple's platforms, and you get the whole .NET ecosystem underneath. Oahu's library lives in SQLite through Entity Framework Core, and the same codebase ships a `System.CommandLine` CLI next to the desktop app. Where SwiftUI sits on Metal, Goo sits on Vulkan (MoltenVK on macOS), and it falls back to its SIMD software renderer when Vulkan isn't available.
+
+<Callout kind="insight" title="One language, one mental model">
+  With XAML frameworks, you constantly context-switch between an XML dialect, a binding mini-language, converter boilerplate, and your actual programming language. With G# + Goo, your view tree is just ordinary functions and collection initializers. The same refactoring tools, type checker, and debugger cover the whole codebase.
+</Callout>
+
+## Wrapping up
+
+For years, building a cross-platform desktop app in .NET meant accepting XAML, two-file views, converter boilerplate, and a heavy build-time code-generation pipeline. Moving Oahu to Goo showed me how much of that was framework baggage rather than something desktop UI inherently needs.
+
+I am also very experienced in WinForms, I've been using the framework since the mid-2000s and until this week I still thought WinForms was the pinnacle of UI technology in .NET. I have seen other UI stacks for .NET come and go, from Silverlight, to WPF, WinUI 3, and most recently, to Avalonia (which was my favorite of the bunch due to its multiplatform and non-Microsoft nature), with all of them taking this model-view-view-model, XML, code-generator and compiler hookups approach to pull it off. I have now seen the future of .NET GUI applications. It's sticky, drippy, GPU-accelerated, code-declared, and its name is Goo.
+
+If you want to explore any of the pieces:
+
+- Goo: [github.com/obselate/goo](https://github.com/obselate/goo)
+- Oahu (including `docs/GOO_MIGRATION.md` and [PR #90](https://github.com/DavidObando/Oahu/pull/90)): [github.com/DavidObando/Oahu](https://github.com/DavidObando/Oahu)
+- G#: [github.com/DavidObando/gsharp](https://github.com/DavidObando/gsharp)
