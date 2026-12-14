@@ -14,11 +14,12 @@ const notes = allPosts.filter((p) => p.data.kind === 'note').slice(0, 5);
   <section class="hero container">
     <p class="hero-eyebrow mono">david.obando.io</p>
     <h1 class="hero-title">
-      Software explorations, engineering stories, and notes from the workbench.
+      I build programming languages, desktop apps, and developer tools. Then I
+      write about them.
     </h1>
     <p class="hero-lead">
-      I’m {SITE.author}. This is where I write through ideas, unpack how systems
-      work with interactive visuals, and keep a quiet log of things worth remembering.
+      I’m {SITE.author}. Lately that means G#, a language for .NET, and Oahu, an
+      audiobook manager I wrote in it.
     </p>
     <div class="hero-socials">
       <SocialLinks variant="pills" />
@@ -27,7 +28,7 @@ const notes = allPosts.filter((p) => p.data.kind === 'note').slice(0, 5);
 
   <section class="section container">
     <div class="section-head">
-      <h2 class="section-title">Deep Dives &amp; Stories</h2>
+      <h2 class="section-title">Essays</h2>
       <a href="/writing?kind=essay" class="section-more mono">All essays →</a>
     </div>
 
@@ -36,7 +37,7 @@ const notes = allPosts.filter((p) => p.data.kind === 'note').slice(0, 5);
         {essays.map((post) => <PostRow post={post} />)}
       </div>
     ) : (
-      <p class="empty-state">First deep dive coming soon.</p>
+      <p class="empty-state">First essay coming soon.</p>
     )}
   </section>
 

@@ -8,11 +8,11 @@ const essayCount = posts.filter((p) => p.data.kind === 'essay').length;
 const noteCount = posts.filter((p) => p.data.kind === 'note').length;
 ---
 
-<BaseLayout title="Writing" description="All deep dives, essays, and field notes.">
+<BaseLayout title="Writing" description="Everything David Obando has published here, newest first.">
   <section class="container page-head">
     <h1 class="page-title">Writing</h1>
     <p class="page-lead">
-      Long-form engineering stories and interactive deep dives alongside shorter field notes.
+      Everything I’ve published here, newest first.
     </p>
 
     <div class="filters" role="tablist" aria-label="Filter writing by type">
@@ -20,7 +20,7 @@ const noteCount = posts.filter((p) => p.data.kind === 'note').length;
         All <span class="mono filter-count">{posts.length}</span>
       </button>
       <button type="button" class="filter-btn" data-filter="essay" role="tab" aria-selected="false">
-        Deep Dives <span class="mono filter-count">{essayCount}</span>
+        Essays <span class="mono filter-count">{essayCount}</span>
       </button>
       <button type="button" class="filter-btn" data-filter="note" role="tab" aria-selected="false">
         Notes <span class="mono filter-count">{noteCount}</span>

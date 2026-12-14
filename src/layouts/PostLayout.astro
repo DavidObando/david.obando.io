@@ -43,7 +43,7 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
       <div class="article-header-inner">
         <div class="article-kicker">
           <span class:list={['pill', kind === 'note' ? 'pill--note' : 'pill--essay']}>
-            {kind === 'note' ? 'Note' : 'Deep Dive'}
+            {kind === 'note' ? 'Note' : 'Essay'}
           </span>
           {interactive && <span class="pill pill--interactive">Interactive</span>}
           {series && <span class="pill">Series: {series}</span>}
@@ -149,6 +149,13 @@ const showToc = kind === 'essay' && tocHeadings.length >= 3;
   .article-header {
     padding-top: clamp(2rem, 6vw, 4.5rem);
     padding-bottom: clamp(1.75rem, 4vw, 2.25rem);
+  }
+
+  /* --measure is in ch, so match the .prose font size to line up with the body. */
+  .article-header-inner,
+  .article-footer-inner,
+  .toc-inline {
+    font-size: 1.0625rem;
   }
 
   .article-header-inner,

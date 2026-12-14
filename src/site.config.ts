@@ -1,8 +1,7 @@
 export const SITE = {
   title: 'David Obando',
-  tagline: 'Thoughts, engineering stories, and interactive technical explorations.',
   description:
-    'Personal blog of David Obando — software explorations, engineering storytelling, technical deep dives, and field notes.',
+    'David Obando writes about G#, .NET, developer tools, and the things he builds.',
   author: 'David Obando',
   url: 'https://david.obando.io',
   github: 'https://github.com/DavidObando',
