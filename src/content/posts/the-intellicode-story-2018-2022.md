@@ -7,6 +7,10 @@ tags: [ai, visual-studio, intellicode, engineering-story]
 coverImage: /images/posts/intellicode-cover.jpg
 coverAlt: Screenshot of IntelliCode features in Visual Studio 2022
 coverCaption: Screenshot of IntelliCode features in Visual Studio 2022
+frontPage:
+  section: Retrospective
+  headline: "The IntelliCode years"
+  teaser: "From a starred suggestion to whole-line completions: four years of building AI tools inside Visual Studio, told from my side of the team."
 originallyPublishedOn: LinkedIn
 originallyPublishedUrl: https://www.linkedin.com/pulse/intellicode-story-2018-2022-david-obando/
 ---

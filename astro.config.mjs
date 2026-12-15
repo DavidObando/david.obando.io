@@ -30,7 +30,7 @@ export default defineConfig({
         codeFontFamily: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
         codeFontSize: '0.875rem',
         codeLineHeight: '1.65',
-        uiFontFamily: "'Inter Variable', system-ui, sans-serif",
+        uiFontFamily: 'var(--font-sans)',
         frames: {
           shadowColor: 'transparent',
         },

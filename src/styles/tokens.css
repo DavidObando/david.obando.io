@@ -3,7 +3,7 @@
 
   /* Fonts */
   --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Layout geometry */
@@ -48,21 +48,21 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Dark theme — Deep Slate */
-  --bg: #121519;
-  --bg-subtle: #181c22;
-  --surface: #1b2027;
-  --surface-raised: #222831;
-  --ink: #e9e7e1;
-  --ink-secondary: #b5b9c2;
-  --ink-muted: #848b97;
-  --border: #282f3a;
-  --border-strong: #3a4454;
+  /* Dark theme — G# navy */
+  --bg: #0b1120;
+  --bg-subtle: #0f172a;
+  --surface: #111c30;
+  --surface-raised: #17243b;
+  --ink: #f1f5f9;
+  --ink-secondary: #c1ccdc;
+  --ink-muted: #94a3b8;
+  --border: #28354b;
+  --border-strong: #475973;
 
-  --accent: #68b0f8;
-  --accent-hover: #93c8fc;
-  --accent-soft: rgba(104, 176, 248, 0.12);
-  --accent-border: rgba(104, 176, 248, 0.28);
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-soft: rgba(56, 189, 248, 0.12);
+  --accent-border: rgba(56, 189, 248, 0.28);
   --warm: #f5a524;
   --warm-soft: rgba(245, 165, 36, 0.12);
   --warm-border: rgba(245, 165, 36, 0.28);

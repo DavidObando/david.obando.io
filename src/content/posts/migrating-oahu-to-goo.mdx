@@ -6,6 +6,20 @@ publishedAt: 2026-12-13
 tags: [goo, gsharp, dotnet, vulkan, desktop]
 coverImage: /images/posts/migrating-oahu-to-goo-cover.gif
 coverAlt: Goo — a declarative .NET GUI framework rendered with Vulkan
+frontPage:
+  section: Workshop
+  teaser: "I expected a weekend of fighting layout quirks. Instead, I got to delete the XAML."
+  opening: "I recently moved Oahu, my audiobook manager, from Avalonia to Goo. I thought the interesting part would be getting the new renderer to work. What surprised me was how much easier it became to follow the code for a single screen."
+  comparison:
+    before:
+      label: "Before / Avalonia"
+      src: /images/posts/oahu-avalonia-preview.webp
+      alt: Oahu's original light library view, with the selected audiobook highlighted in blue
+    after:
+      label: "After / Goo"
+      src: /images/posts/oahu-goo-preview.webp
+      alt: Oahu's rebuilt dark library view, with amber controls and a status for each audiobook
+    caption: "Oahu's library, before and after the renderer change."
 ---
 
 import Aside from '@/components/mdx/Aside.astro';

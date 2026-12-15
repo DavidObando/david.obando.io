@@ -1,0 +1,356 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostRow from './PostRow.astro';
+import { estimateReadingTime, formatDate, getPublishedPosts } from '@/lib/posts';
+
+interface Props {
+  journal?: boolean;
+}
+
+const { journal = false } = Astro.props;
+const posts = await getPublishedPosts();
+const [lead, ...essays] = posts.filter((post) => post.data.kind === 'essay');
+const notes = posts.filter((post) => post.data.kind === 'note').slice(0, 5);
+const feature = lead?.data.frontPage;
+const comparison = feature?.comparison;
+const plates = comparison ? (journal ? [comparison.after] : [comparison.before, comparison.after]) : [];
+---
+
+<BaseLayout frontPage title={journal ? 'Field journal preview' : undefined}>
+  <div class:list={['container', 'edition', { journal }]}>
+    {lead ? (
+      <article class:list={['lead', { illustrated: plates.length || lead.data.coverImage }]}>
+        <div class="lead-copy">
+          <p class="kicker"><span class="rule"></span>{journal ? 'Field journal' : 'Lead essay'} / {feature?.section ?? 'Writing'}</p>
+          <h1><a href={`/posts/${lead.id}`}>{feature?.headline ?? lead.data.title}</a></h1>
+          <p class="lead-intro">{(journal && feature?.opening) || feature?.teaser || lead.data.summary}</p>
+          <p class="dateline">
+            <time datetime={lead.data.publishedAt.toISOString()}>{formatDate(lead.data.publishedAt)}</time>
+            <span aria-hidden="true"> / </span>{estimateReadingTime(lead.body)} min read
+          </p>
+        </div>
+        {comparison ? (
+          <figure class="contact-sheet">
+            <div class="plates">
+              {plates.map((plate) => (
+                <div class="plate">
+                  <span class="plate-label">{plate.label}</span>
+                  <div class="crop"><img src={plate.src} alt={journal ? '' : plate.alt} /></div>
+                </div>
+              ))}
+            </div>
+            <figcaption><b>Fig. 01</b>{journal ? comparison.after.alt : comparison.caption}</figcaption>
+          </figure>
+        ) : lead.data.coverImage && (
+          <figure class="single-cover">
+            <img src={lead.data.coverImage} alt={lead.data.coverAlt ?? lead.data.title} />
+            {lead.data.coverCaption && <figcaption>{lead.data.coverCaption}</figcaption>}
+          </figure>
+        )}
+      </article>
+    ) : <h1 class="empty">Notes from my desk</h1>}
+
+    {essays.length > 0 && (
+      <section class="section">
+        <header class="section-head">
+          <h2>{journal ? 'Earlier entries' : 'Also in this edition'}</h2>
+          <a href="/writing">Writing archive <span aria-hidden="true">→</span></a>
+        </header>
+        <div class="contents">
+          {essays.slice(0, 2).map((post) => {
+            const story = post.data.frontPage;
+            return (
+              <article class="story">
+                <p class="kicker">{story?.section ?? 'Essay'}</p>
+                <h3><a href={`/posts/${post.id}`}>{story?.headline ?? post.data.title}</a></h3>
+                <p class="story-intro">{story?.teaser ?? post.data.summary}</p>
+                {!journal && story?.specimen && <pre class="specimen" aria-label="Code excerpt"><code>{story.specimen}</code></pre>}
+                <p class="dateline">
+                  <time datetime={post.data.publishedAt.toISOString()}>{formatDate(post.data.publishedAt, 'short')}</time>
+                  <span aria-hidden="true"> / </span>{estimateReadingTime(post.body)} min read
+                </p>
+              </article>
+            );
+          })}
+        </div>
+        {essays.slice(2, 4).map((post) => <PostRow post={post} />)}
+      </section>
+    )}
+
+    {notes.length > 0 && (
+      <section class="section">
+        <header class="section-head">
+          <h2>Field notes</h2>
+          <a href="/writing?kind=note">All notes <span aria-hidden="true">→</span></a>
+        </header>
+        {notes.map((post) => <PostRow post={post} compact />)}
+      </section>
+    )}
+
+    {import.meta.env.DEV && (
+      <p class="preview-link">Local design preview · <a href={journal ? '/' : '/preview/journal'}>
+        {journal ? 'View the magazine' : 'View the field journal'} <span aria-hidden="true">→</span>
+      </a></p>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .lead {
+    display: grid;
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 3rem);
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  .lead.illustrated {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+
+  .kicker,
+  .plate-label,
+  figcaption b,
+  .section-head h2 {
+    font: 750 0.72rem/1.45 var(--font-sans);
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+
+  .kicker {
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .rule {
+    width: 1.75rem;
+    height: 2px;
+    background: currentColor;
+  }
+
+  .lead h1 {
+    max-width: 17ch;
+    margin-block: 1rem;
+    font-size: clamp(2.8rem, 5.5vw, 4.65rem);
+    line-height: 0.99;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  .lead h1 a,
+  .story h3 a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .lead h1 a:hover,
+  .story h3 a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.12em;
+  }
+
+  .lead-intro {
+    max-width: 43ch;
+    font-size: clamp(1.05rem, 1.7vw, 1.25rem);
+    color: var(--ink-secondary);
+  }
+
+  .dateline,
+  .plate-label,
+  figcaption b {
+    font-family: var(--font-mono);
+  }
+
+  .dateline {
+    margin-top: 1.35rem;
+    color: var(--ink-muted);
+    font-size: 0.74rem;
+  }
+
+  .dateline span {
+    margin-inline: 0.25em;
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  .plates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    padding: clamp(0.9rem, 2.5vw, 1.5rem);
+    border: 1px solid var(--border);
+    background-color: var(--bg-subtle);
+    background-image: radial-gradient(var(--border-strong) 0.8px, transparent 0.8px);
+    background-size: 8px 8px;
+  }
+
+  .plate + .plate {
+    margin-top: 1.85rem;
+  }
+
+  .plate-label {
+    display: inline-block;
+    padding: 0.18rem 0.45rem;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.63rem;
+    letter-spacing: 0.05em;
+  }
+
+  .crop {
+    aspect-ratio: 0.94;
+    border: 1px solid var(--border-strong);
+  }
+
+  .crop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 12% top;
+  }
+
+  figcaption {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    margin-top: 0.65rem;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+  }
+
+  figcaption b {
+    flex-shrink: 0;
+    font-size: 0.66rem;
+    color: var(--accent);
+  }
+
+  .section {
+    margin-bottom: 2rem;
+    border-top: 2px solid var(--ink);
+  }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding-block: 0.8rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-head a,
+  .preview-link {
+    font-size: 0.8rem;
+  }
+
+  .contents {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 1.5rem;
+    gap: clamp(1.25rem, 4vw, 2.75rem);
+  }
+
+  .story + .story {
+    border-left: 1px solid var(--border);
+    padding-left: clamp(1.25rem, 4vw, 2.75rem);
+  }
+
+  .story h3 {
+    margin-block: 0.65rem;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+  }
+
+  .story-intro {
+    max-width: 48ch;
+    color: var(--ink-secondary);
+  }
+
+  .specimen {
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 1rem 0 0;
+    padding: 0.65rem 1rem;
+    border-left: 2px solid var(--accent);
+    background: var(--bg-subtle);
+    color: var(--ink-secondary);
+    font-size: 0.8rem;
+  }
+
+  .specimen code {
+    font-family: var(--font-mono);
+  }
+
+  .journal {
+    max-width: calc(44rem + var(--gutter) * 2);
+  }
+
+  .journal .lead,
+  .journal .contents {
+    grid-template-columns: 1fr;
+  }
+
+  .journal .lead h1 {
+    max-width: none;
+    font-size: clamp(2.4rem, 5vw, 3.4rem);
+  }
+
+  .journal .lead-intro {
+    max-width: none;
+    font: 400 clamp(1.25rem, 2.5vw, 1.5rem)/1.5 var(--font-serif);
+  }
+
+  .journal .plates {
+    display: block;
+    background-image: none;
+    padding: 0.75rem;
+  }
+
+  .journal .crop {
+    aspect-ratio: 2.35;
+  }
+
+  .journal .story + .story {
+    border: 0;
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 0 0;
+  }
+
+  .journal .story h3 {
+    font-size: 2rem;
+  }
+
+  .preview-link {
+    margin-top: 3rem;
+    color: var(--ink-muted);
+  }
+
+  .empty {
+    margin-block: 3rem;
+  }
+
+  @media (max-width: 700px) {
+    .lead.illustrated,
+    .contents {
+      grid-template-columns: 1fr;
+    }
+
+    .crop {
+      aspect-ratio: 1.25;
+    }
+
+    .story + .story {
+      border: 0;
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 0 0;
+    }
+  }
+</style>

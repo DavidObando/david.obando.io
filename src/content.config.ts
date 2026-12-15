@@ -2,6 +2,8 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
+const plate = z.object({ label: z.string(), src: z.string(), alt: z.string() });
+
 const posts = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/posts' }),
   schema: z.object({
@@ -14,6 +16,18 @@ const posts = defineCollection({
     coverImage: z.string().optional(),
     coverAlt: z.string().optional(),
     coverCaption: z.string().optional(),
+    frontPage: z.object({
+      section: z.string(),
+      headline: z.string().optional(),
+      teaser: z.string(),
+      opening: z.string().optional(),
+      specimen: z.string().optional(),
+      comparison: z.object({
+        before: plate,
+        after: plate,
+        caption: z.string(),
+      }).optional(),
+    }).optional(),
     originallyPublishedUrl: z.url().optional(),
     originallyPublishedOn: z.string().optional(),
     interactive: z.boolean().default(false),

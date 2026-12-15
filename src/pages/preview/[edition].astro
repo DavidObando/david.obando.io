@@ -1,0 +1,9 @@
+---
+import FrontPage from '@/components/FrontPage.astro';
+
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { edition: 'journal' } }] : [];
+}
+---
+
+<FrontPage journal />

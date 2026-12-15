@@ -11,6 +11,8 @@ npm run build    # Type-check with astro check and build to ./dist
 npm run preview  # Preview the production build locally
 ```
 
+In the dev server, compare the magazine homepage at `/` with the quieter field journal at `/preview/journal`. Both use the same posts and theme toggle. The comparison link and journal route are omitted from production builds.
+
 ## Authoring content
 
 Add `.md` or `.mdx` files under `src/content/posts/`:
@@ -26,6 +28,8 @@ interactive: false # Set true to show the Interactive badge
 draft: false       # Set true to hide from production builds
 ---
 ```
+
+The latest essay leads the homepage. By default it uses the post title, summary, and cover. For a custom treatment, add an optional `frontPage` block: see the Oahu essay for a captioned image pair and the G# essay for a short code specimen. These overrides do not change the article or archive.
 
 ### MDX primitives
 
