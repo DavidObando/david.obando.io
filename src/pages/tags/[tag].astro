@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import PostRow from '@/components/PostRow.astro';
+import PostCard from '@/components/PostCard.astro';
 import { getPublishedPosts, getTagCounts, type Post } from '@/lib/posts';
 
 export async function getStaticPaths() {
@@ -25,30 +25,33 @@ const { tag, posts } = Astro.props;
 ---
 
 <BaseLayout title={`#${tag}`} description={`Posts tagged #${tag}.`}>
-  <section class="container page-head">
-    <a href="/tags" class="back-link mono">← All tags</a>
-    <h1 class="page-title">#{tag}</h1>
-    <p class="page-lead mono">{posts.length} {posts.length === 1 ? 'entry' : 'entries'}</p>
+  <section class="page-band page-head">
+    <div class="container">
+      <a href="/tags" class="back-link mono">← All tags</a>
+      <h1 class="page-title">#{tag}</h1>
+      <p class="page-lead mono">{posts.length} {posts.length === 1 ? 'entry' : 'entries'}</p>
+    </div>
   </section>
 
   <section class="container tag-posts">
-    {posts.map((post) => <PostRow post={post} />)}
+    <div class="tag-post-grid">
+      {posts.map((post) => <PostCard post={post} variant="card" />)}
+    </div>
   </section>
 </BaseLayout>
 
 <style>
   .page-head {
     padding-top: clamp(2.5rem, 6vw, 4rem);
-    padding-bottom: 2rem;
-    border-bottom: 1px solid var(--border);
+    padding-bottom: clamp(2rem, 4vw, 2.5rem);
   }
 
   .back-link {
     display: inline-block;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: var(--ink-muted);
     text-decoration: none;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.85rem;
   }
 
   .back-link:hover {
@@ -56,16 +59,30 @@ const { tag, posts } = Astro.props;
   }
 
   .page-title {
-    font-size: clamp(2rem, 4vw, 2.75rem);
+    font-size: clamp(2.1rem, 4.5vw, 3.1rem);
+    font-weight: 730;
+    letter-spacing: -0.04em;
   }
 
   .page-lead {
-    margin-top: 0.5rem;
-    font-size: 0.84rem;
-    color: var(--ink-muted);
+    margin-top: 0.55rem;
+    font-size: 0.82rem;
+    color: var(--teal);
   }
 
   .tag-posts {
-    padding-top: 1.5rem;
+    padding-top: clamp(2.5rem, 5vw, 3.25rem);
+  }
+
+  .tag-post-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 720px) {
+    .tag-post-grid {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

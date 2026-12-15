@@ -4,37 +4,69 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
 <BaseLayout title="Page not found">
   <section class="container not-found">
-    <p class="mono code">404</p>
-    <h1>Page not found</h1>
-    <p class="message">The page you’re looking for doesn’t exist or has moved.</p>
-    <a href="/" class="home-link mono">← Back home</a>
+    <p class="eyebrow code">404 / Not Found</p>
+    <h1>This page doesn’t exist.</h1>
+    <p class="message">The article or route you’re looking for may have moved or never existed.</p>
+    <div class="actions">
+      <a href="/" class="home-link mono">← Back home</a>
+      <a href="/writing" class="archive-link mono">Browse writing →</a>
+    </div>
   </section>
 </BaseLayout>
 
 <style>
   .not-found {
-    padding-block: 6rem;
+    padding-block: clamp(5rem, 12vw, 8rem);
   }
 
   .code {
-    font-size: 0.85rem;
-    color: var(--accent);
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.85rem;
   }
 
   h1 {
-    font-size: 2.25rem;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 730;
+    letter-spacing: -0.04em;
   }
 
   .message {
-    margin-top: 0.75rem;
+    margin-top: 0.85rem;
+    max-width: 48ch;
     color: var(--ink-secondary);
   }
 
-  .home-link {
-    display: inline-block;
-    margin-top: 1.5rem;
-    font-size: 0.85rem;
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+
+  .home-link,
+  .archive-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
     text-decoration: none;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    transition: border-color 150ms ease, color 150ms ease, transform 150ms ease;
+  }
+
+  .home-link {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .home-link:hover,
+  .archive-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
   }
 </style>

@@ -1,5 +1,4 @@
 ---
-import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import '@fontsource-variable/newsreader';
 import '@/styles/tokens.css';
@@ -15,6 +14,7 @@ interface Props {
   ogType?: 'website' | 'article';
   ogImage?: string;
   publishedAt?: Date;
+  showReadingProgress?: boolean;
 }
 
 const {
@@ -23,6 +23,7 @@ const {
   ogType = 'website',
   ogImage,
   publishedAt,
+  showReadingProgress = false,
 } = Astro.props;
 
 const pageTitle = title ? `${title} — ${SITE.title}` : SITE.title;
@@ -31,14 +32,21 @@ const ogImageUrl = ogImage ? new URL(ogImage, Astro.site ?? SITE.url) : undefine
 ---
 
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark" data-theme-choice="system">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#faf9f6" />
+    <meta name="theme-color" content="#0b1120" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
+    <link
+      rel="preload"
+      href="/fonts/PlusJakartaSansVariable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link
       rel="alternate"
@@ -64,16 +72,18 @@ const ogImageUrl = ogImage ? new URL(ogImage, Astro.site ?? SITE.url) : undefine
     <script is:inline>
       (() => {
         const stored = localStorage.getItem('theme');
+        const choice = stored === 'dark' || stored === 'light' ? stored : 'system';
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const theme = stored === 'dark' || stored === 'light' ? stored : prefersDark ? 'dark' : 'light';
+        const theme = choice === 'system' ? (prefersDark ? 'dark' : 'light') : choice;
         document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.setAttribute('data-theme-choice', choice);
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#121519' : '#faf9f6');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1120' : '#fcfcfd');
       })();
     </script>
   </head>
   <body>
-    <Header />
+    <Header showReadingProgress={showReadingProgress} />
     <main>
       <slot />
     </main>

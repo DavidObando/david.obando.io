@@ -1,49 +1,97 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostCard from '@/components/PostCard.astro';
 import PostRow from '@/components/PostRow.astro';
+import ProjectGrid from '@/components/ProjectGrid.astro';
 import SocialLinks from '@/components/SocialLinks.astro';
 import { getPublishedPosts } from '@/lib/posts';
-import { SITE } from '@/site.config';
 
 const allPosts = await getPublishedPosts();
-const essays = allPosts.filter((p) => p.data.kind === 'essay').slice(0, 5);
+const essays = allPosts.filter((p) => p.data.kind === 'essay');
 const notes = allPosts.filter((p) => p.data.kind === 'note').slice(0, 5);
+
+const leadPost = essays[0] ?? allPosts[0];
+const secondaryEssays = essays.slice(1, 5);
+const hasNotes = notes.length > 0;
+const projectsSectionNum = hasNotes ? '03' : '02';
 ---
 
 <BaseLayout>
-  <section class="hero container">
-    <p class="hero-eyebrow mono">david.obando.io</p>
-    <h1 class="hero-title">
-      I build programming languages, developer tools, and AI systems.
-    </h1>
-    <p class="hero-lead">
-      I’m David Obando. This is where you'll find my notes and commentary.
-    </p>
-    <div class="hero-socials">
-      <SocialLinks variant="pills" />
+  <section class="hero">
+    <div class="container hero-inner">
+      {leadPost && (
+        <a href={`/posts/${leadPost.id}`} class="dispatch-pill">
+          <span class="dispatch-dot" aria-hidden="true"></span>
+          <span class="dispatch-label mono">Latest</span>
+          <span class="dispatch-sep" aria-hidden="true">/</span>
+          <span class="dispatch-title">{leadPost.data.title}</span>
+          <span class="dispatch-arrow" aria-hidden="true">→</span>
+        </a>
+      )}
+
+      <p class="eyebrow hero-eyebrow">david.obando.io · engineering journal</p>
+
+      <h1 class="hero-title">
+        I build programming languages, developer tools, and <span>AI systems.</span>
+      </h1>
+
+      <p class="hero-lead">
+        I’m David Obando. Here you'll find my long-form essays, architecture deep dives,
+        and field notes on the software I build.
+      </p>
+
+      <div class="hero-actions">
+        <SocialLinks variant="pills" />
+      </div>
     </div>
   </section>
 
   <section class="section container">
-    <div class="section-head">
-      <h2 class="section-title">Essays</h2>
-      <a href="/writing?kind=essay" class="section-more mono">All essays →</a>
+    <div class="editorial-head">
+      <div class="editorial-head-left">
+        <span class="eyebrow">01 / Latest</span>
+        <h2 class="editorial-title">Essays &amp; Deep Dives</h2>
+      </div>
+      <a href="/writing?kind=essay" class="editorial-more">
+        All writing <span aria-hidden="true">→</span>
+      </a>
     </div>
 
-    {essays.length > 0 ? (
-      <div class="post-list">
-        {essays.map((post) => <PostRow post={post} />)}
+    {leadPost ? (
+      <div class="magazine-spread">
+        <PostCard
+          post={leadPost}
+          variant="featured"
+          issueLabel={`No. ${String(essays.length).padStart(2, '0')}`}
+        />
+
+        {secondaryEssays.length > 0 && (
+          <div class="story-grid">
+            {secondaryEssays.map((post, idx) => (
+              <PostCard
+                post={post}
+                variant="card"
+                issueLabel={`No. ${String(Math.max(1, essays.length - 1 - idx)).padStart(2, '0')}`}
+              />
+            ))}
+          </div>
+        )}
       </div>
     ) : (
       <p class="empty-state">First essay coming soon.</p>
     )}
   </section>
 
-  {notes.length > 0 && (
+  {hasNotes && (
     <section class="section container">
-      <div class="section-head">
-        <h2 class="section-title">Field Notes</h2>
-        <a href="/writing?kind=note" class="section-more mono">All notes →</a>
+      <div class="editorial-head">
+        <div class="editorial-head-left">
+          <span class="eyebrow">02 / Dispatches</span>
+          <h2 class="editorial-title">Field Notes</h2>
+        </div>
+        <a href="/writing?kind=note" class="editorial-more">
+          All notes <span aria-hidden="true">→</span>
+        </a>
       </div>
 
       <div class="notes-panel">
@@ -51,77 +99,167 @@ const notes = allPosts.filter((p) => p.data.kind === 'note').slice(0, 5);
       </div>
     </section>
   )}
+
+  <section class="section container">
+    <div class="editorial-head">
+      <div class="editorial-head-left">
+        <span class="eyebrow">{projectsSectionNum} / Building</span>
+        <h2 class="editorial-title">Selected Projects</h2>
+      </div>
+      <a href="/about" class="editorial-more">
+        More about me <span aria-hidden="true">→</span>
+      </a>
+    </div>
+
+    <ProjectGrid />
+  </section>
 </BaseLayout>
 
 <style>
   .hero {
-    padding-top: clamp(3rem, 7vw, 5rem);
-    padding-bottom: clamp(2.5rem, 5vw, 3.75rem);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      radial-gradient(620px circle at 12% 14%, var(--hero-glow-a), transparent 64%),
+      radial-gradient(540px circle at 82% 20%, var(--hero-glow-b), transparent 60%),
+      radial-gradient(600px circle at 84% 88%, var(--hero-glow-c), transparent 62%),
+      radial-gradient(circle at 1px 1px, var(--hero-dot) 1px, transparent 0),
+      var(--bg);
+    background-size: auto, auto, auto, 24px 24px, auto;
     border-bottom: 1px solid var(--border);
   }
 
-  .hero-eyebrow {
-    font-size: 0.8rem;
-    color: var(--accent);
-    margin-bottom: 0.85rem;
+  .hero-inner {
+    padding-top: clamp(2.5rem, 6vw, 4.25rem);
+    padding-bottom: clamp(2.75rem, 6vw, 4.5rem);
   }
 
-  .hero-title {
-    max-width: 24ch;
-    font-size: clamp(1.85rem, 6vw, 3.1rem);
-    line-height: 1.12;
-    letter-spacing: -0.022em;
-  }
-
-  .hero-lead {
-    margin-top: 1.15rem;
-    max-width: 58ch;
-    font-size: clamp(1rem, 2.5vw, 1.08rem);
-    line-height: 1.65;
-    color: var(--ink-secondary);
-  }
-
-  .hero-socials {
-    margin-top: 1.5rem;
-  }
-
-  .section {
-    padding-top: clamp(2.25rem, 5vw, 3rem);
-  }
-
-  .section-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    margin-bottom: 1.25rem;
-  }
-
-  .section-title {
-    font-size: clamp(1.25rem, 3vw, 1.4rem);
-  }
-
-  .section-more {
-    font-size: 0.8rem;
-    color: var(--ink-muted);
+  .dispatch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    max-width: 100%;
+    padding: 0.42rem 0.9rem;
+    margin-bottom: 1.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
     text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 550;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 150ms ease, color 150ms ease, transform 150ms ease;
+  }
+
+  .dispatch-pill:hover {
+    color: var(--accent);
+    border-color: var(--accent-border);
+    transform: translateY(-1px);
+  }
+
+  .dispatch-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+    background: var(--teal);
+    box-shadow: 0 0 0 3px var(--teal-soft);
+  }
+
+  .dispatch-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal);
+    flex-shrink: 0;
+  }
+
+  .dispatch-sep {
+    color: var(--border-strong);
+    flex-shrink: 0;
+  }
+
+  .dispatch-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .section-more:hover {
+  .dispatch-arrow {
+    color: var(--accent);
+    flex-shrink: 0;
+    transition: transform 150ms ease;
+  }
+
+  .dispatch-pill:hover .dispatch-arrow {
+    transform: translateX(3px);
+  }
+
+  .hero-eyebrow {
+    display: block;
+    margin-bottom: 0.9rem;
+  }
+
+  .hero-title {
+    max-width: 22ch;
+    font-size: clamp(2.25rem, 5.4vw, 3.85rem);
+    font-weight: 730;
+    line-height: 1.08;
+    letter-spacing: -0.032em;
+    color: var(--ink-strong);
+  }
+
+  .hero-title span {
     color: var(--accent);
   }
 
+  .hero-lead {
+    margin-top: 1.25rem;
+    max-width: 58ch;
+    font-size: clamp(1rem, 2.2vw, 1.14rem);
+    line-height: 1.66;
+    color: var(--ink-secondary);
+  }
+
+  .hero-actions {
+    margin-top: 1.75rem;
+  }
+
+  .section {
+    padding-top: clamp(3rem, 6vw, 4.25rem);
+  }
+
+  .magazine-spread {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .story-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
   .notes-panel {
-    padding: 0.35rem clamp(0.9rem, 3vw, 1.25rem);
+    padding: 0.35rem clamp(1rem, 3vw, 1.5rem);
     border-radius: var(--radius-lg);
     border: 1px solid var(--border);
     background: var(--surface);
+    box-shadow: var(--shadow-sm);
   }
 
   .empty-state {
     color: var(--ink-muted);
     font-size: 0.95rem;
+  }
+
+  @media (max-width: 720px) {
+    .story-grid {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

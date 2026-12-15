@@ -14,6 +14,8 @@ const posts = defineCollection({
     coverImage: z.string().optional(),
     coverAlt: z.string().optional(),
     coverCaption: z.string().optional(),
+    coverFit: z.enum(['cover', 'contain']).default('cover'),
+    coverBg: z.string().optional(),
     originallyPublishedUrl: z.url().optional(),
     originallyPublishedOn: z.string().optional(),
     interactive: z.boolean().default(false),

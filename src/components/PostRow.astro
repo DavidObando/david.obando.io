@@ -76,16 +76,17 @@ const readingMinutes = estimateReadingTime(post.body);
   }
 
   .post-title {
-    font-family: var(--font-serif);
-    font-size: clamp(1.28rem, 2vw, 1.52rem);
-    font-weight: 500;
-    line-height: 1.25;
-    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 2vw, 1.44rem);
+    font-weight: 680;
+    letter-spacing: -0.028em;
+    line-height: 1.24;
+    color: var(--ink-strong);
     transition: color 140ms ease;
   }
 
   .post-item--compact .post-title {
-    font-size: 1.15rem;
+    font-size: 1.12rem;
   }
 
   .post-link:hover .post-title {

@@ -2,6 +2,12 @@
 import ThemeToggle from './ThemeToggle.astro';
 import { SITE } from '@/site.config';
 
+interface Props {
+  showReadingProgress?: boolean;
+}
+
+const { showReadingProgress = false } = Astro.props;
+
 const pathname = Astro.url.pathname;
 const navItems = [
   { href: '/writing', label: 'Writing' },
@@ -16,8 +22,21 @@ const isActive = (href: string) =>
 <header class="site-header" data-site-header>
   <div class="container header-inner">
     <a href="/" class="brand">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <span>{SITE.title}</span>
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="brand-ocean" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="var(--brand-from)" />
+            <stop offset="52%" stop-color="var(--brand-mid)" />
+            <stop offset="100%" stop-color="var(--brand-to)" />
+          </linearGradient>
+        </defs>
+        <path d="M16 2.5 27.7 9.25v13.5L16 29.5 4.3 22.75V9.25Z" stroke="url(#brand-ocean)" stroke-width="1.75" />
+        <path d="M10.5 10.5v11h3.3a5.5 5.5 0 0 0 0-11h-3.3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+        <circle cx="22" cy="16" r="2.75" fill="url(#brand-ocean)" />
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">{SITE.title}</span>
+      </span>
     </a>
 
     <div class="header-right">
@@ -56,6 +75,11 @@ const isActive = (href: string) =>
       </div>
     </div>
   </div>
+  {showReadingProgress && (
+    <div class="reading-progress" aria-hidden="true">
+      <div class="reading-progress-bar" data-reading-progress></div>
+    </div>
+  )}
 </header>
 
 <script>
@@ -95,17 +119,36 @@ const isActive = (href: string) =>
   window.matchMedia('(min-width: 641px)').addEventListener('change', (event) => {
     if (event.matches) setOpen(false);
   });
+
+  const progressBar = document.querySelector<HTMLElement>('[data-reading-progress]');
+  if (progressBar) {
+    let ticking = false;
+    const updateProgress = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+      progressBar.style.transform = `scaleX(${ratio})`;
+      ticking = false;
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateProgress);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    updateProgress();
+  }
 </script>
 
 <style>
   .site-header {
     position: sticky;
     top: 0;
-    z-index: 20;
-    background: var(--bg);
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    z-index: 30;
+    background: var(--header-bg);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border);
   }
 
@@ -114,34 +157,40 @@ const isActive = (href: string) =>
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    min-height: 4rem;
+    min-height: 4.35rem;
   }
 
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.7rem;
     flex-shrink: 0;
     white-space: nowrap;
-    font-family: var(--font-serif);
-    font-size: 1.2rem;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    color: var(--ink);
+    color: var(--ink-strong);
     text-decoration: none;
+    transition: opacity 150ms ease;
   }
 
   .brand:hover {
-    color: var(--ink);
+    color: var(--ink-strong);
   }
 
   .brand-mark {
     flex-shrink: 0;
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 999px;
-    background: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    width: 1.9rem;
+    height: 1.9rem;
+    transition: transform 200ms ease;
+  }
+
+  .brand:hover .brand-mark {
+    transform: rotate(-6deg) scale(1.04);
+  }
+
+  .brand-name {
+    font-family: var(--font-display);
+    font-size: 1.12rem;
+    font-weight: 720;
+    letter-spacing: -0.03em;
   }
 
   .header-right {
@@ -159,21 +208,22 @@ const isActive = (href: string) =>
   .nav {
     display: flex;
     align-items: center;
-    gap: clamp(0.85rem, 2.5vw, 1.5rem);
+    gap: clamp(0.95rem, 2.5vw, 1.65rem);
   }
 
   .nav-link {
-    font-size: 0.92rem;
+    font-size: 0.88rem;
+    font-weight: 550;
     color: var(--ink-secondary);
     text-decoration: none;
-    padding-block: 0.25rem;
+    padding-block: 0.3rem;
     white-space: nowrap;
     position: relative;
   }
 
   .nav-link:hover,
   .nav-link.is-active {
-    color: var(--ink);
+    color: var(--ink-strong);
   }
 
   .nav-link.is-active::after {
@@ -182,15 +232,47 @@ const isActive = (href: string) =>
     left: 0;
     right: 0;
     bottom: -2px;
-    height: 1.5px;
-    background: var(--accent);
-    border-radius: 1px;
+    height: 2px;
+    background: var(--gradient-hairline);
+    border-radius: 999px;
   }
 
   .nav-link--muted {
     font-family: var(--font-mono);
-    font-size: 0.78rem;
+    font-size: 0.74rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
     color: var(--ink-muted);
+    padding: 0.22rem 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+  }
+
+  .nav-link--muted:hover {
+    color: var(--accent);
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+  }
+
+  .reading-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .reading-progress-bar {
+    width: 100%;
+    height: 100%;
+    background: var(--gradient-hairline);
+    transform: scaleX(0);
+    transform-origin: left center;
+    will-change: transform;
   }
 
   .menu-toggle {
@@ -202,7 +284,7 @@ const isActive = (href: string) =>
     height: 2.5rem;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: 999px;
     background: var(--surface);
     color: var(--ink-secondary);
     cursor: pointer;
@@ -210,8 +292,8 @@ const isActive = (href: string) =>
   }
 
   .menu-toggle:hover {
-    color: var(--ink);
-    border-color: var(--border-strong);
+    color: var(--accent);
+    border-color: var(--accent-border);
   }
 
   .menu-icon {
@@ -233,11 +315,11 @@ const isActive = (href: string) =>
 
   @media (max-width: 640px) {
     .header-inner {
-      min-height: 3.75rem;
+      min-height: 3.85rem;
     }
 
-    .brand {
-      font-size: 1.12rem;
+    .brand-name {
+      font-size: 1.05rem;
     }
 
     .menu-toggle {
@@ -253,7 +335,7 @@ const isActive = (href: string) =>
       flex-direction: column;
       align-items: stretch;
       gap: 0.15rem;
-      padding: 0.5rem max(var(--gutter), env(safe-area-inset-right)) 0.85rem max(var(--gutter), env(safe-area-inset-left));
+      padding: 0.5rem max(var(--gutter), env(safe-area-inset-right)) 0.9rem max(var(--gutter), env(safe-area-inset-left));
       background: var(--bg);
       border-bottom: 1px solid var(--border);
       box-shadow: var(--shadow-stage);
@@ -277,12 +359,16 @@ const isActive = (href: string) =>
     }
 
     .nav-link--muted {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      padding: 0.5rem 0.25rem;
       font-size: 0.88rem;
     }
 
     .nav-link.is-active {
       color: var(--accent);
-      font-weight: 500;
+      font-weight: 600;
     }
 
     .nav-link.is-active::after {

@@ -2,8 +2,8 @@
   type="button"
   class="theme-toggle"
   data-theme-toggle
-  aria-label="Toggle color theme"
-  title="Toggle color theme"
+  aria-label="Switch color theme"
+  title="Switch color theme"
 >
   <svg class="icon icon-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
     <circle cx="10" cy="10" r="3.5" />
@@ -12,17 +12,58 @@
   <svg class="icon icon-moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M16.2 12.1A6.5 6.5 0 0 1 7.9 3.8a6.5 6.5 0 1 0 8.3 8.3Z" />
   </svg>
+  <svg class="icon icon-system" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+    <circle cx="10" cy="10" r="6.5" />
+    <path d="M10 3.5a6.5 6.5 0 0 1 0 13Z" fill="currentColor" stroke="none" />
+  </svg>
 </button>
 
 <script>
   const btn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
-  btn?.addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-theme');
-    const next = current === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('theme', next);
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  type Choice = 'system' | 'dark' | 'light';
+
+  const applyChoice = (choice: Choice, persist: boolean) => {
+    const resolved = choice === 'system' ? (media.matches ? 'dark' : 'light') : choice;
+    document.documentElement.setAttribute('data-theme', resolved);
+    document.documentElement.setAttribute('data-theme-choice', choice);
+    if (persist) {
+      if (choice === 'system') localStorage.removeItem('theme');
+      else localStorage.setItem('theme', choice);
+    }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', next === 'dark' ? '#121519' : '#faf9f6');
+    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0b1120' : '#fcfcfd');
+    if (btn) {
+      const label =
+        choice === 'system'
+          ? `Theme: system (${resolved}) — click to switch`
+          : `Theme: ${choice} — click to switch`;
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+    }
+  };
+
+  const initialChoice = (document.documentElement.getAttribute('data-theme-choice') as Choice) || 'system';
+  applyChoice(initialChoice, false);
+
+  btn?.addEventListener('click', () => {
+    const current = (document.documentElement.getAttribute('data-theme-choice') as Choice) || 'system';
+    const resolved = document.documentElement.getAttribute('data-theme') || 'dark';
+    let next: Choice;
+    if (current === 'system') {
+      next = resolved === 'dark' ? 'light' : 'dark';
+    } else if (current === 'dark') {
+      next = resolved === 'dark' && media.matches ? 'light' : 'system';
+    } else {
+      next = media.matches ? 'system' : 'dark';
+    }
+    applyChoice(next, true);
+  });
+
+  media.addEventListener('change', () => {
+    if (document.documentElement.getAttribute('data-theme-choice') === 'system') {
+      applyChoice('system', false);
+    }
   });
 </script>
 
@@ -32,15 +73,15 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 2rem;
-    height: 2rem;
+    width: 2.2rem;
+    height: 2.2rem;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: 999px;
     background: var(--surface);
     color: var(--ink-secondary);
     cursor: pointer;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, transform 150ms ease;
   }
 
   @media (max-width: 640px), (pointer: coarse) {
@@ -51,20 +92,27 @@
   }
 
   .theme-toggle:hover {
-    color: var(--ink);
-    border-color: var(--border-strong);
+    color: var(--accent);
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    transform: translateY(-1px);
   }
 
   .icon {
+    display: none;
     width: 1rem;
     height: 1rem;
   }
 
-  :global([data-theme='light']) .icon-sun {
-    display: none;
+  :global([data-theme-choice='light']) .icon-sun {
+    display: block;
   }
 
-  :global([data-theme='dark']) .icon-moon {
-    display: none;
+  :global([data-theme-choice='dark']) .icon-moon {
+    display: block;
+  }
+
+  :global([data-theme-choice='system']) .icon-system {
+    display: block;
   }
 </style>

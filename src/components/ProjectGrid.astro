@@ -1,0 +1,134 @@
+---
+import { SITE } from '@/site.config';
+---
+
+<div class="projects-grid">
+  {SITE.projects.map((project) => (
+    <a
+      href={project.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="project-card"
+    >
+      <div class="project-top">
+        <span class="project-index mono">{project.index}</span>
+        <span class="project-category mono">{project.category}</span>
+      </div>
+      <h3 class="project-name">{project.name}</h3>
+      <p class="project-desc">{project.description}</p>
+      <span class="project-cta mono">
+        {project.cta} <span class="project-arrow" aria-hidden="true">↗</span>
+      </span>
+    </a>
+  ))}
+</div>
+
+<style>
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+
+  .project-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.4rem 1.45rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    text-decoration: none;
+    color: inherit;
+    transition:
+      border-color 170ms ease,
+      box-shadow 170ms ease,
+      transform 170ms ease,
+      background-color 170ms ease;
+  }
+
+  .project-card:hover {
+    color: inherit;
+    border-color: var(--accent-border);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-2px);
+  }
+
+  .project-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .project-index {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--teal);
+  }
+
+  .project-category {
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+  }
+
+  .project-name {
+    font-size: 1.25rem;
+    letter-spacing: -0.03em;
+    color: var(--ink-strong);
+    margin-bottom: 0.55rem;
+    transition: color 150ms ease;
+  }
+
+  .project-card:hover .project-name {
+    color: var(--accent);
+  }
+
+  .project-desc {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--ink-secondary);
+    flex-grow: 1;
+  }
+
+  .project-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 1.1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .project-arrow {
+    display: inline-block;
+    transition: transform 160ms ease;
+  }
+
+  .project-card:hover .project-arrow {
+    transform: translate(2px, -2px);
+  }
+
+  @media (max-width: 1024px) {
+    .projects-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .projects-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

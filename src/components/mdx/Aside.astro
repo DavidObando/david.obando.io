@@ -18,22 +18,23 @@ const { label = 'Technical detour' } = Astro.props;
 
 <style>
   .detour {
-    margin-block: 1.5rem;
+    margin-block: 1.6rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    background: var(--bg-subtle);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
     font-size: 0.94rem;
-    line-height: 1.65;
+    line-height: 1.68;
   }
 
   .detour-summary {
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    padding: 0.65rem 1rem;
+    padding: 0.72rem 1.05rem;
     font-family: var(--font-mono);
-    font-size: 0.8rem;
-    font-weight: 500;
+    font-size: 0.78rem;
+    font-weight: 600;
     color: var(--ink-secondary);
     cursor: pointer;
     list-style: none;

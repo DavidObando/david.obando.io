@@ -25,14 +25,27 @@ const heading = title ?? defaultTitles[kind];
 
 <style>
   .callout {
-    margin-block: 1.75rem;
-    padding: 1rem 1.25rem;
+    margin-block: 1.85rem;
+    padding: 1.1rem 1.35rem;
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
     border-left-width: 3px;
     background: var(--surface);
-    font-size: 0.96rem;
-    line-height: 1.65;
+    box-shadow: var(--shadow-sm);
+    font-size: 0.95rem;
+    line-height: 1.68;
+  }
+
+  .callout--note .callout-title {
+    color: var(--accent);
+  }
+
+  .callout--insight .callout-title {
+    color: var(--teal);
+  }
+
+  .callout--warning .callout-title {
+    color: var(--warm);
   }
 
   .callout--note {

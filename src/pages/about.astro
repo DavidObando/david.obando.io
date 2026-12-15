@@ -1,74 +1,109 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectGrid from '@/components/ProjectGrid.astro';
 import SocialLinks from '@/components/SocialLinks.astro';
 import { SITE } from '@/site.config';
 ---
 
 <BaseLayout title="About" description={`About ${SITE.author} and this site.`}>
   <article class="about">
-    <header class="about-header">
-      <div class="about-inner">
-        <p class="about-eyebrow mono">About</p>
-        <h1 class="about-title">{SITE.author}</h1>
+    <header class="page-band about-header">
+      <div class="container">
+        <div class="about-header-inner">
+          <p class="eyebrow">Profile</p>
+          <h1 class="about-title">{SITE.author}</h1>
+          <p class="about-subtitle">
+            Software engineer building programming languages, developer tools, and AI systems.
+          </p>
+          <div class="about-socials">
+            <SocialLinks variant="pills" />
+          </div>
+        </div>
       </div>
     </header>
 
-    <div class="prose">
-      <p>
-        I’m David, a software engineer. I work at Microsoft/GitHub, where I help build Sandbox, Codespaces, and Dev Tunnels.
-        Before that, I worked on other products such as Dev Box, Visual Studio (especially AI-assisted development),
-        Azure Container Registry, ASP.NET Core, Entity Framework, and Xbox One applications. Before joining Microsoft
-        I worked on video games, fintech, transportation, and AI-assisted developer tools.
-      </p>
-      <p>
-        Outside of work I build things for fun: <a href="https://github.com/DavidObando/gsharp">G#</a>, a programming
-        language for .NET; and <a href="https://github.com/DavidObando/Cider">Cider</a> and <a href="https://github.com/DavidObando/Hyperplane">
-        Hyperplane</a>, libraries for fast, System 1-style decisins using LLMs and embeddings. There are other projects that will see
-        the light of day soon.
-      </p>
-      <p>
-        Most of what I post here is long and technical: how something works, why I built it that way, and what surprised me.
-        Shorter notes will show up when I have something that doesn’t need a whole essay. I will drop the occasional book
-        review and social commentary, no one can stop me.
-      </p>
+    <div class="container">
+      <div class="prose about-prose">
+        <p>
+          I’m David, a software engineer. I work at Microsoft/GitHub, where I help build Sandbox, Codespaces, and Dev Tunnels.
+          Before that, I worked on other products such as Dev Box, Visual Studio (especially AI-assisted development),
+          Azure Container Registry, ASP.NET Core, Entity Framework, and Xbox One applications. Before joining Microsoft
+          I worked on video games, fintech, transportation, and AI-assisted developer tools.
+        </p>
+        <p>
+          Outside of work I build things for fun: <a href="https://github.com/DavidObando/gsharp">G#</a>, a programming
+          language for .NET; and <a href="https://github.com/DavidObando/Cider">Cider</a> and <a href="https://github.com/DavidObando/Hyperplane">
+          Hyperplane</a>, libraries for fast, System 1-style decisins using LLMs and embeddings. There are other projects that will see
+          the light of day soon.
+        </p>
+        <p>
+          Most of what I post here is long and technical: how something works, why I built it that way, and what surprised me.
+          Shorter notes will show up when I have something that doesn’t need a whole essay. I will drop the occasional book
+          review and social commentary, no one can stop me.
+        </p>
 
-      <h2>Elsewhere</h2>
-      <div class="about-socials">
-        <SocialLinks variant="pills" />
+        <h2>About this site</h2>
+        <p>
+          It’s built with <a href="https://astro.build/">Astro</a> and hosted on
+          GitHub Pages. The source is on <a href={SITE.repo}>GitHub</a>, and
+          there’s an <a href="/rss.xml">RSS feed</a>.
+        </p>
+      </div>
+    </div>
+
+    <section class="container about-projects">
+      <div class="editorial-head">
+        <div class="editorial-head-left">
+          <span class="eyebrow">Building</span>
+          <h2 class="editorial-title">Side Projects</h2>
+        </div>
+        <a href={SITE.github} target="_blank" rel="noopener noreferrer" class="editorial-more">
+          GitHub profile <span aria-hidden="true">↗</span>
+        </a>
       </div>
 
-      <h2>About this site</h2>
-      <p>
-        It’s built with <a href="https://astro.build/">Astro</a> and hosted on
-        GitHub Pages. The source is on <a href={SITE.repo}>GitHub</a>, and
-        there’s an <a href="/rss.xml">RSS feed</a>.
-      </p>
-    </div>
+      <ProjectGrid />
+    </section>
   </article>
 </BaseLayout>
 
 <style>
   .about-header {
     padding-top: clamp(2.5rem, 6vw, 4rem);
-    padding-bottom: 2rem;
+    padding-bottom: clamp(2rem, 4.5vw, 2.75rem);
+    margin-bottom: clamp(2.25rem, 4vw, 3rem);
   }
 
-  .about-inner {
-    /* --measure is in ch, so match the .prose font size to line up with the body. */
-    font-size: 1.0625rem;
-    width: 100%;
-    max-width: calc(var(--measure) + var(--gutter) * 2);
-    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
-    margin-inline: auto;
-  }
-
-  .about-eyebrow {
-    font-size: 0.8rem;
-    color: var(--accent);
-    margin-bottom: 0.65rem;
+  .about-header-inner {
+    max-width: 52rem;
   }
 
   .about-title {
-    font-size: clamp(2rem, 4vw, 2.75rem);
+    margin-top: 0.6rem;
+    font-size: clamp(2.1rem, 4.8vw, 3.15rem);
+    font-weight: 730;
+    letter-spacing: -0.04em;
+  }
+
+  .about-subtitle {
+    margin-top: 0.85rem;
+    max-width: 54ch;
+    font-size: clamp(1rem, 2.2vw, 1.12rem);
+    line-height: 1.6;
+    color: var(--ink-secondary);
+  }
+
+  .about-socials {
+    margin-top: 1.5rem;
+  }
+
+  .about-prose {
+    display: block;
+    max-width: var(--measure);
+    padding-inline: 0;
+  }
+
+  .about-projects {
+    margin-top: clamp(3.5rem, 7vw, 5rem);
   }
 </style>
