@@ -1,0 +1,298 @@
+---
+import { SITE } from '@/site.config';
+
+const username = new URL(SITE.github).pathname.split('/')[1];
+// GitHub's own profile calendar (proxied for CORS) is preferred so levels match the profile exactly.
+// The JSON API mirrors GitHub's per-year view, whose counts can differ slightly, so it's only a fallback.
+const profileCalendar = `https://api.allorigins.win/raw?url=${encodeURIComponent(
+  `https://github.com/users/${encodeURIComponent(username)}/contributions`,
+)}`;
+const endpoint = `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`;
+---
+
+<section
+  class="container"
+  data-github-contributions={endpoint}
+  data-github-calendar={profileCalendar}
+  aria-labelledby="github-contributions-title"
+  hidden
+>
+  <h2 id="github-contributions-title"></h2>
+  <div class="calendar-card">
+    <div class="calendar-scroll" tabindex="0" role="region" aria-label="Daily contribution calendar">
+      <table class="calendar">
+        <caption class="sr-only">GitHub contributions by day and week</caption>
+        <thead><tr></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="calendar-footer">
+      <a href="https://docs.github.com/articles/why-are-my-contributions-not-showing-up-on-my-profile">
+        Learn how we count contributions
+      </a>
+      <div class="calendar-legend" aria-label="Contribution intensity, from less to more" role="img">
+        Less
+        {Array.from({ length: 5 }, (_, level) => <span class="swatch" data-level={level}></span>)}
+        More
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  interface Contribution {
+    date: string;
+    count: number;
+    level: number;
+  }
+
+  const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const monthLabel = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
+  const dateLabel = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+  const dayMs = 86_400_000;
+
+  function isContribution(value: unknown): value is Contribution {
+    if (!value || typeof value !== 'object') return false;
+    const { date, count, level } = value as Partial<Contribution>;
+    return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+      && typeof count === 'number' && Number.isSafeInteger(count) && count >= 0
+      && typeof level === 'number' && Number.isInteger(level) && level >= 0 && level <= 4;
+  }
+
+  async function fetchProfileCalendar(url: string): Promise<unknown> {
+    const response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return null;
+    const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const tooltips = new Map(
+      Array.from(html.querySelectorAll('tool-tip[for]'), (tip) => [tip.getAttribute('for'), tip.textContent?.trim() ?? '']),
+    );
+    return Array.from(html.querySelectorAll<HTMLElement>('td.ContributionCalendar-day[data-date][data-level]'), (cell) => {
+      const tip = tooltips.get(cell.id) ?? '';
+      const match = /^(No|[\d,]+) contributions? on /.exec(tip);
+      return {
+        date: cell.dataset.date,
+        level: Number(cell.dataset.level),
+        count: !match ? NaN : match[1] === 'No' ? 0 : Number(match[1].replaceAll(',', '')),
+      };
+    }).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  }
+
+  async function fetchContributionsJson(url: string): Promise<unknown> {
+    const response = await fetch(url, { credentials: 'omit' });
+    if (!response.ok) return null;
+    return ((await response.json()) as { contributions?: unknown }).contributions;
+  }
+
+  function isCalendar(value: unknown): value is Contribution[] {
+    if (!Array.isArray(value) || !value.length || !value.every(isContribution)) return false;
+    const start = Date.parse(`${value[0].date}T00:00:00Z`);
+    return value.every(({ date }, index) => new Date(start + index * dayMs).toISOString().slice(0, 10) === date);
+  }
+
+  async function loadContributions(section: HTMLElement): Promise<Contribution[] | null> {
+    const sources: Array<() => Promise<unknown>> = [];
+    const { githubCalendar, githubContributions } = section.dataset;
+    if (githubCalendar) sources.push(() => fetchProfileCalendar(githubCalendar));
+    if (githubContributions) sources.push(() => fetchContributionsJson(githubContributions));
+
+    for (const source of sources) {
+      const contributions = await source().catch(() => null);
+      if (isCalendar(contributions)) return contributions;
+    }
+    return null;
+  }
+
+  async function loadCalendar(section: HTMLElement) {
+    const title = section.querySelector('h2');
+    const months = section.querySelector('thead tr');
+    const body = section.querySelector('tbody');
+    if (!title || !months || !body) return;
+
+    try {
+      const contributions = await loadContributions(section);
+      if (!contributions) return;
+
+      const dates = contributions.map(({ date }) => new Date(`${date}T00:00:00Z`));
+      const offset = dates[0].getUTCDay();
+      const weeks = Math.ceil((offset + dates.length) / 7);
+      const corner = document.createElement('td');
+      months.append(corner);
+      for (let week = 0; week < weeks; week++) {
+        const label = document.createElement('td');
+        const date = dates[Math.max(0, week * 7 - offset)];
+        const previous = dates[Math.max(0, (week - 1) * 7 - offset)];
+        if (week === 0 || date.getUTCMonth() !== previous.getUTCMonth()) {
+          const text = document.createElement('span');
+          text.textContent = monthLabel.format(date);
+          label.append(text);
+        }
+        months.append(label);
+      }
+
+      weekdays.forEach((weekday, row) => {
+        const tr = body.insertRow();
+        const label = document.createElement('th');
+        label.scope = 'row';
+        const fullLabel = document.createElement('span');
+        fullLabel.className = 'sr-only';
+        fullLabel.textContent = weekday;
+        label.append(fullLabel);
+        if (row % 2 === 1) {
+          const shortLabel = document.createElement('span');
+          shortLabel.setAttribute('aria-hidden', 'true');
+          shortLabel.textContent = weekday.slice(0, 3);
+          label.append(shortLabel);
+        }
+        tr.append(label);
+
+        for (let week = 0; week < weeks; week++) {
+          const index = week * 7 + row - offset;
+          const cell = tr.insertCell();
+          const day = contributions[index];
+          if (!day) continue;
+
+          cell.dataset.level = String(day.level);
+          cell.dataset.date = day.date;
+          const count = day.count === 0 ? 'No' : day.count.toLocaleString('en-US');
+          cell.title = `${count} contribution${day.count === 1 ? '' : 's'} on ${dateLabel.format(dates[index])}`;
+          cell.setAttribute('aria-label', cell.title);
+        }
+      });
+
+      const total = contributions.reduce((sum, day) => sum + day.count, 0);
+      title.textContent = `${total.toLocaleString('en-US')} contribution${total === 1 ? '' : 's'} in the last year`;
+      section.hidden = false;
+    } catch {
+      // Leave the section hidden when the request or JSON parsing fails.
+    }
+  }
+
+  const section = document.querySelector<HTMLElement>('[data-github-contributions]');
+  if (section) void loadCalendar(section);
+</script>
+
+<style>
+  section {
+    --calendar-width: 760px;
+    --calendar-surface: #fff;
+    --calendar-text: #1f2328;
+    --calendar-muted: #59636e;
+    --calendar-border: #d1d9e0;
+    --tile-border: #1f23280d;
+    --tile-0: #eff2f5;
+    --tile-1: #aceebb;
+    --tile-2: #4ac26b;
+    --tile-3: #2da44e;
+    --tile-4: #116329;
+    margin-top: clamp(3.5rem, 7vw, 5rem);
+    color: var(--calendar-text);
+    font: 12px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  }
+
+  :global(html[data-theme='dark']) section {
+    --calendar-surface: #0d1117;
+    --calendar-text: #f0f6fc;
+    --calendar-muted: #9198a1;
+    --calendar-border: #3d444d;
+    --tile-border: #0104090d;
+    --tile-0: #151b23;
+    --tile-1: #033a16;
+    --tile-2: #196c2e;
+    --tile-3: #2ea043;
+    --tile-4: #56d364;
+  }
+
+  h2 {
+    max-width: var(--calendar-width);
+    margin: 0 auto 8px;
+    color: inherit;
+    font: 400 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+    letter-spacing: normal;
+  }
+
+  .calendar-card {
+    max-width: var(--calendar-width);
+    margin-inline: auto;
+    padding: 8px 12px;
+    background: var(--calendar-surface);
+    border: 1px solid var(--calendar-border);
+    border-radius: 6px;
+  }
+
+  .calendar-scroll {
+    overflow-x: auto;
+  }
+
+  .calendar {
+    width: max-content;
+    margin-inline: auto;
+    border-collapse: separate;
+    border-spacing: 3px;
+  }
+
+  .calendar :global(td),
+  .calendar :global(th) {
+    padding: 0;
+    font-weight: normal;
+  }
+
+  .calendar :global(thead td) {
+    position: relative;
+    height: 13px;
+  }
+
+  .calendar :global(thead span) {
+    position: absolute;
+    top: 0;
+    line-height: 13px;
+  }
+
+  .calendar :global(th) {
+    width: 28px;
+    line-height: 10px;
+    text-align: left;
+  }
+
+  .calendar :global(tbody td), .swatch {
+    width: 10px;
+    height: 10px;
+  }
+
+  .calendar :global(td[data-level]), .swatch {
+    background: var(--tile-color);
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px var(--tile-border);
+  }
+
+  section :global([data-level='0']) { --tile-color: var(--tile-0); }
+  section :global([data-level='1']) { --tile-color: var(--tile-1); }
+  section :global([data-level='2']) { --tile-color: var(--tile-2); }
+  section :global([data-level='3']) { --tile-color: var(--tile-3); }
+  section :global([data-level='4']) { --tile-color: var(--tile-4); }
+
+  .calendar-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    max-width: 716px;
+    margin: 4px auto 0;
+    color: var(--calendar-muted);
+  }
+
+  .calendar-footer a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .calendar-footer a:hover {
+    text-decoration: underline;
+  }
+
+  .calendar-legend {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+</style>

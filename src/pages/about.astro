@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import GitHubContributions from '@/components/GitHubContributions.astro';
 import ProjectGrid from '@/components/ProjectGrid.astro';
 import SocialLinks from '@/components/SocialLinks.astro';
 import { SITE } from '@/site.config';
@@ -50,6 +51,8 @@ import { SITE } from '@/site.config';
         </p>
       </div>
     </div>
+
+    <GitHubContributions />
 
     <section class="container about-projects">
       <div class="editorial-head">
